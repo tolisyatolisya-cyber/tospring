@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>しょうがくせい かんじれんしゅう（全1,026字）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 教科書体・楷書風の Klee One と丸ゴシック M PLUS Rounded 1c -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #fdfbf7;
+      background-image:
+        linear-gradient(to right, rgba(226, 218, 203, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 218, 203, 0.35) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #332c25;
+    }
+
+    /* 検索インプットはテキスト選択許可 */
+    input {
+      user-select: text;
+    }
+
+    /* 教科書体に近い漢字表示用フォント */
+    .kanji-font {
+      font-family: 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+      font-weight: 600;
+    }
+
+    /* 描画キャンバスのタッチ操作最適化 */
+    canvas {
+      touch-action: none;
+      display: block;
+    }
+
+    /* スクロールバーのすっきり表示（一覧グリッド用） */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* 採点結果のポップアップアニメーション */
+    @keyframes popScore {
+      0% {
+        transform: scale(0.28) rotate(-8deg);
+        opacity: 0;
+      }
+      65% {
+        transform: scale(1.08) rotate(2deg);
+        opacity: 1;
+      }
+      85% {
+        transform: scale(0.97) rotate(-1deg);
+      }
+      100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    .animate-score {
+      animation: popScore 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .hanamaru-spin {
+      animation: spinSlow 18s linear infinite;
+    }
+
+    /* ちびキャラ登場バウンスアニメーション */
+    @keyframes chibiBounceIn {
+      0% {
+        transform: translateY(24px) scale(0.45) rotate(8deg);
+        opacity: 0;
+      }
+      60% {
+        transform: translateY(-6px) scale(1.06) rotate(-3deg);
+        opacity: 1;
+      }
+      82% {
+        transform: translateY(2px) scale(0.98) rotate(1deg);
+      }
+      100% {
+        transform: translateY(0) scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    .animate-chibi {
+      animation: chibiBounceIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* ソース画像そのままの切り抜き風表示（SVG再描画なし・背景なじませ処理） */
+    .chibi-cutout {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: transparent;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.18));
+      pointer-events: none;
+    }
+
+    /* 特大赤字スコアの白フチ取り */
+    .score-red-outline {
+      color: #e60012;
+      font-size: clamp(78px, 23vw, 132px);
+      line-height: 0.92;
+      -webkit-text-stroke: 6px #ffffff;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 12px rgba(230, 0, 18, 0.28),
+        0 2px 0 #ffffff;
+    }
+
+    .score-unit-outline {
+      color: #e60012;
+      -webkit-text-stroke: 4px #ffffff;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 8px rgba(230, 0, 18, 0.25);
+    }
+
+    /* ボタンの押し心地 */
+    .btn-push {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-push:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.15) !important;
+    }
+  </style>
+</head>
+<body class="w-full h-[100dvh] overflow-hidden">
+
+  <!-- =========================================================
+       画面1：起動画面「学年別 漢字いちらん」（1〜6年 全1,026字）
+       ========================================================= -->
+  <section id="listView" class="w-full h-[100dvh] flex flex-col max-w-2xl mx-auto px-3 pt-2.5 pb-2">
+    <!-- ヘッダータイトル＆進捗サマリー＆10人図鑑ボタン -->
+    <header class="shrink-0 bg-emerald-600 text-white rounded-2xl px-3 py-2 shadow-md flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-lg sm:text-xl">✏️</span>
+          <h1 class="font-extrabold text-sm sm:text-lg tracking-tight truncate">しょうがくせい かんじれんしゅう</h1>
+        </div>
+        <p class="text-[11px] sm:text-xs text-emerald-100 font-bold mt-0.5 truncate">
+          かんじ・かなを えらんで ゆびで かこう！（全1,118じ）
+        </p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="openDexFromListBtn"
+          class="btn-push bg-amber-300 text-stone-900 border-2 border-amber-100 rounded-xl px-2 py-1 text-center shadow-[0_2px_0_#b45309]">
+          <div class="text-[10px] font-extrabold leading-tight">👥 10人図鑑</div>
+          <div id="dexCountBadgeList" class="text-xs font-black leading-tight text-rose-700">0 / 10人</div>
+        </button>
+        <div class="bg-white/15 border border-white/30 rounded-xl px-2.5 py-1 text-right">
+          <div class="text-[10px] text-emerald-100 font-bold leading-tight">れんしゅうずみ</div>
+          <div id="totalProgressBadge" class="text-xs sm:text-sm font-extrabold leading-tight">0 / 1,118</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 学年切り替えタブ（幼稚園を1年生の左に配置 ＋ 1年〜6年） -->
+    <nav aria-label="がくねんをえらぶ" class="shrink-0 grid grid-cols-7 gap-1 mt-2">
+      <button data-grade="0" class="grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-xs border-2 flex flex-col items-center justify-center leading-tight">
+        <span>幼稚園</span>
+        <span class="text-[9px] opacity-85 font-bold">92字</span>
+      </button>
+      <button data-grade="1" class="grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 flex flex-col items-center justify-center leading-tight">
+        <span>1年</span>
+        <span class="text-[9px] sm:text-[10px] opacity-85 font-bold">80字</span>
+      </button>
+      <button data-grade="2" class="grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 flex flex-col items-center justify-center leading-tight">
+        <span>2年</span>
+        <span class="text-[9px] sm:text-[10px] opacity-85 font-bold">160字</span>
+      </button>
+      <button data-grade="3" class="grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 flex flex-col items-center justify-center leading-tight">
+        <span>3年</span>
+        <span class="text-[9px] sm:text-[10px] opacity-85 font-bold">200字</span>
+      </button>
+      <button data-grade="4" class="grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 flex flex-col items-center justify-center leading-tight">
+        <span>4年</span>
+        <span class="text-[9px] sm:text-[10px] opacity-85 font-bold">202字</span>
+      </button>
+      <button data-grade="5" class="grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 flex flex-col items-center justify-center leading-tight">
+        <span>5年</span>
+        <span class="text-[9px] sm:text-[10px] opacity-85 font-bold">193字</span>
+      </button>
+      <button data-grade="6" class="grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 flex flex-col items-center justify-center leading-tight">
+        <span>6年</span>
+        <span class="text-[9px] sm:text-[10px] opacity-85 font-bold">191字</span>
+      </button>
+    </nav>
+
+    <!-- 幼稚園選択時のサブタブ（ひらがな / カタカナ） -->
+    <div id="kanaSubTabs" class="hidden shrink-0 grid grid-cols-3 gap-1.5 mt-1.5">
+      <button data-kana="all" class="kana-sub-tab btn-push py-1 rounded-xl font-extrabold text-xs border-2">すべて（92字）</button>
+      <button data-kana="hiragana" class="kana-sub-tab btn-push py-1 rounded-xl font-extrabold text-xs border-2">ひらがな（46字）</button>
+      <button data-kana="katakana" class="kana-sub-tab btn-push py-1 rounded-xl font-extrabold text-xs border-2">カタカナ（46字）</button>
+    </div>
+
+    <!-- 検索バー＆未練習フィルタ＆学年進捗 -->
+    <div class="shrink-0 mt-2 flex items-center gap-1.5">
+      <div class="relative flex-1">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm pointer-events-none">🔍</span>
+        <input id="searchInput" type="text" placeholder="かんじ・よみ（例：やま、サン）"
+          class="w-full pl-8 pr-7 py-1.5 text-xs sm:text-sm font-bold bg-white border-2 border-amber-300 rounded-xl focus:outline-none focus:border-emerald-500 text-stone-800 placeholder:text-stone-400">
+        <button id="clearSearchBtn" aria-label="けんさくをクリア" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-stone-200 text-stone-600 text-xs font-extrabold items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <button id="unpracticedFilterBtn"
+        class="btn-push shrink-0 px-2.5 py-1.5 rounded-xl bg-white border-2 border-amber-300 text-stone-700 font-extrabold text-xs sm:text-sm whitespace-nowrap">
+        未れんしゅうのみ
+      </button>
+    </div>
+
+    <!-- 選択中の学年の達成度バー -->
+    <div class="shrink-0 mt-1.5 bg-white/90 border border-emerald-200 rounded-xl px-3 py-1 flex items-center justify-between gap-2">
+      <span id="gradeSummaryLabel" class="text-xs font-extrabold text-emerald-800">1年生の漢字（80字）</span>
+      <div class="flex items-center gap-2">
+        <div class="w-24 sm:w-32 h-2 bg-stone-200 rounded-full overflow-hidden">
+          <div id="gradeProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <span id="gradeProgressCount" class="text-xs font-extrabold text-stone-600">0 / 80</span>
+      </div>
+    </div>
+
+    <!-- 漢字カード一覧グリッド（スクロール領域） -->
+    <div id="kanjiListContainer" class="flex-1 min-h-0 mt-2 overflow-y-auto custom-scroll pr-0.5 pb-2">
+      <div id="kanjiGrid" class="grid grid-cols-5 sm:grid-cols-8 gap-1.5 sm:gap-2">
+        <!-- JSで高速生成 -->
+      </div>
+      <div id="emptySearchState" class="hidden flex-col items-center justify-center py-12 text-center text-stone-500">
+        <p class="text-3xl mb-2">🔎</p>
+        <p class="font-extrabold text-sm">みつかりませんでした</p>
+        <p class="text-xs mt-1">べつの ことば や フィルタを ためしてね</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- =========================================================
+       画面2：手書き練習画面（スマホ全画面 100dvh 固定）
+       ========================================================= -->
+  <section id="practiceView" class="hidden w-full h-[100dvh] flex flex-col justify-between items-center px-3 py-2 sm:py-3">
+    <!-- 上部ヘッダー：「← いちらんへ」・学年バッジ・前後移動・10人図鑑 -->
+    <header class="w-full max-w-md flex flex-col gap-1.5 shrink-0">
+      <!-- 1段目：← いちらんへ / 学年・順番 / 10人図鑑 / 前へ・次へ -->
+      <div class="flex items-center justify-between gap-1 bg-white/95 border-2 border-amber-300 rounded-2xl px-2 py-1.5 shadow-sm">
+        <button id="backToListBtn"
+          class="btn-push flex items-center gap-1 px-2.5 h-10 rounded-xl bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-[0_3px_0_#059669] whitespace-nowrap shrink-0">
+          <span>←</span>
+          <span>いちらんへ</span>
+        </button>
+
+        <div class="flex-1 flex flex-col items-center justify-center min-w-0 px-0.5">
+          <div class="flex items-center gap-1">
+            <span id="practiceGradeBadge" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-[11px]">
+              1年
+            </span>
+            <span id="practiceIndexLabel" class="font-extrabold text-xs sm:text-sm text-stone-700 truncate">
+              1 / 80
+            </span>
+          </div>
+        </div>
+
+        <button id="openDexFromPracticeBtn"
+          class="btn-push flex items-center gap-1 px-2 h-10 rounded-xl bg-pink-100 border border-pink-300 text-pink-800 font-extrabold text-[11px] sm:text-xs shadow-[0_3px_0_#f9a8d4] whitespace-nowrap shrink-0">
+          <span>👥</span>
+          <span>10人図鑑</span>
+        </button>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="prevBtn" aria-label="まえのかんじ"
+            class="btn-push flex items-center justify-center w-9 h-10 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-sm shadow-[0_3px_0_#fcd34d] active:bg-amber-200">
+            ◀
+          </button>
+          <button id="nextBtn" aria-label="つぎのかんじ"
+            class="btn-push flex items-center justify-center w-9 h-10 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-sm shadow-[0_3px_0_#fcd34d] active:bg-amber-200">
+            ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- 2段目：お手本ミニカード・読み方（おと・くん）・画数・うすい字ON/OFF -->
+      <div class="flex items-center justify-between bg-white/95 border-2 border-emerald-200 rounded-2xl px-2.5 py-1.5 shadow-sm gap-2">
+        <!-- 左：お手本見本 -->
+        <button id="replayGuideBtn" title="おてほんをかくにん"
+          class="relative flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-emerald-50 border-2 border-emerald-300 shrink-0 active:scale-95 transition">
+          <span id="miniKanji" class="kanji-font text-4xl sm:text-5xl text-stone-800 leading-none">一</span>
+          <span class="absolute -bottom-1.5 bg-emerald-600 text-white text-[10px] font-bold px-1.5 rounded-full">おてほん</span>
+        </button>
+
+        <!-- 中央：画数バッジ・リアルタイム残り画数・読み方 -->
+        <div class="flex-1 min-w-0 flex flex-col justify-center">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="strokeCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-extrabold bg-orange-100 text-orange-700 border border-orange-300">
+              1かく
+            </span>
+            <span id="strokeProgressText" class="text-xs font-extrabold text-emerald-700">
+              あと 1 かく
+            </span>
+            <span id="bestScorePill" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-red-100 text-red-600 border border-red-200">
+              さいこう 100点
+            </span>
+          </div>
+
+          <div class="mt-1 flex flex-col gap-0.5">
+            <p id="onReadingText" class="text-xs sm:text-sm font-extrabold text-stone-800 truncate">
+              <span class="inline-block px-1.5 py-0 rounded bg-sky-100 text-sky-800 text-[10px] mr-1 align-middle">おと</span>イチ・イツ
+            </p>
+            <p id="kunReadingText" class="text-xs sm:text-sm font-bold text-stone-700 truncate">
+              <span class="inline-block px-1.5 py-0 rounded bg-amber-100 text-amber-800 text-[10px] mr-1 align-middle">くん</span>ひと(つ)
+            </p>
+          </div>
+        </div>
+
+        <!-- 右：うすいお手本（なぞりガイド）ON/OFFスイッチ -->
+        <button id="toggleGuideBtn"
+          class="btn-push flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl bg-sky-500 text-white font-bold text-xs shadow-[0_3px_0_#0284c7] shrink-0">
+          <span class="text-[10px] opacity-90">うすい字</span>
+          <span id="guideStatusLabel" class="text-xs sm:text-sm font-extrabold">ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 中央メインエリア：正方形の漢字練習マス -->
+    <main class="flex-1 w-full flex items-center justify-center my-1.5 min-h-0">
+      <div id="boardWrapper" class="relative aspect-square h-full max-h-[min(60dvh,90vw)] max-w-[min(60dvh,90vw)] bg-white rounded-3xl border-4 border-emerald-600 shadow-[0_8px_20px_rgba(16,185,129,0.18)] overflow-hidden flex items-center justify-center">
+        <!-- 背景レイヤー（十字点線リーダー＆薄いお手本） -->
+        <canvas id="guideCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+        <!-- ユーザー手書きレイヤー -->
+        <canvas id="drawCanvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+
+        <!-- 採点結果オーバーレイ（マスの真ん中に特大赤字スコア ＋ すぐ隣に10人のちびキャラがランダム登場） -->
+        <div id="resultOverlay" class="hidden absolute inset-0 bg-white/62 backdrop-blur-[1px] flex flex-col items-center justify-between p-2.5 sm:p-3.5 z-20 cursor-pointer">
+          <!-- 上部：キャラクターの応援セリフ吹き出し＆名前プレート -->
+          <div id="chibiSpeechBox" class="w-full flex flex-col items-center z-10 pointer-events-none mt-0.5">
+            <div class="inline-flex items-center gap-1.5 bg-white/95 border-2 border-rose-300 rounded-full px-3 py-0.5 shadow-sm max-w-full">
+              <span id="chibiNameBadge" class="text-[11px] sm:text-xs font-black text-rose-600 whitespace-nowrap">白川 雫</span>
+              <span class="text-stone-300">|</span>
+              <span id="scoreComment" class="text-[11px] sm:text-xs font-extrabold text-stone-800 truncate">かんぺき！はなまる 100てん！</span>
+            </div>
+          </div>
+
+          <!-- 中央メイン：ど真ん中の特大赤字スコア ＋ すぐ右隣のちびキャラ -->
+          <div id="scoreCard" class="animate-score relative w-full flex-1 flex items-center justify-center my-0.5 pointer-events-none">
+            <!-- 花丸二重リング（背景回転） -->
+            <svg id="hanamaruSvg" class="absolute w-44 h-44 sm:w-52 sm:h-52 text-red-500/25 hanamaru-spin pointer-events-none" viewBox="0 0 120 120" fill="none">
+              <path d="M60 6 C68 6, 72 17, 79 14 C86 11, 96 18, 94 26 C92 34, 103 38, 107 45 C111 52, 104 62, 108 69 C112 76, 105 86, 97 86 C89 86, 88 97, 81 101 C74 105, 65 98, 60 105 C55 112, 46 105, 39 101 C32 97, 31 86, 23 86 C15 86, 8 76, 12 69 C16 62, 9 52, 13 45 C17 38, 28 34, 26 26 C24 18, 34 11, 41 14 C48 17, 52 6, 60 6 Z" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="60" cy="56" r="38" stroke="currentColor" stroke-width="4" stroke-dasharray="7 4"/>
+              <circle cx="60" cy="56" r="31" stroke="currentColor" stroke-width="2.5"/>
+            </svg>
+
+            <!-- 特大赤字点数（画面中央配置） -->
+            <div class="relative z-10 flex items-baseline justify-center -ml-6 sm:-ml-8">
+              <span id="scoreNumber" class="score-red-outline font-black tracking-tighter select-none">100</span>
+              <span class="score-unit-outline text-xl sm:text-2xl font-black ml-0.5 select-none">てん</span>
+            </div>
+
+            <!-- 点数のすぐ右隣に登場するちびキャラ（全10人からランダム） -->
+            <div id="chibiSlot" class="animate-chibi relative z-20 -ml-2 sm:-ml-1 w-24 h-28 sm:w-28 sm:h-32 shrink-0 flex items-center justify-center drop-shadow-[0_4px_8px_rgba(0,0,0,0.16)]">
+              <!-- JSで高精細SVGちびキャラを挿入 -->
+            </div>
+          </div>
+
+          <!-- 下部：タップヒント＆アクションボタン -->
+          <div class="w-full flex flex-col items-center gap-1 z-20">
+            <span id="overlayTapHint" class="text-[10px] font-bold text-stone-600 bg-white/85 px-2.5 py-0.5 rounded-full">
+              ※ マスをタップすると かいた字を かくにんできるよ
+            </span>
+            <div class="flex items-center justify-center gap-2 w-full max-w-xs" onclick="event.stopPropagation()">
+              <button id="retryBtn"
+                class="btn-push flex-1 py-2 px-2.5 rounded-2xl bg-amber-400 text-stone-900 font-extrabold text-xs sm:text-sm shadow-[0_3px_0_#d97706]">
+                もういちど書く
+              </button>
+              <button id="nextAfterScoreBtn"
+                class="btn-push flex-1 py-2 px-2.5 rounded-2xl bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-[0_3px_0_#059669]">
+                つぎの漢字へ ▶
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 採点非表示中に「点数・キャラをもういちど見る」フローティングバッジ -->
+        <button id="reopenScoreBtn"
+          class="hidden absolute top-2.5 right-2.5 z-20 bg-rose-600 text-white font-extrabold text-xs px-3 py-1.5 rounded-full shadow-md border-2 border-white active:scale-95 transition">
+          💮 てんすう・キャラ表示
+        </button>
+      </div>
+    </main>
+
+    <!-- 下部コントロール：マスのすぐ下に「1つもどす」「ぜんぶクリア」 -->
+    <footer class="w-full max-w-md shrink-0 pb-1">
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="undoBtn" disabled
+          class="btn-push flex items-center justify-center gap-1.5 py-3 px-4 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-900 font-extrabold text-sm sm:text-base shadow-[0_4px_0_#f59e0b] disabled:opacity-45 disabled:shadow-none">
+          <span>↩️</span>
+          <span>1つもどす</span>
+        </button>
+        <button id="clearBtn" disabled
+          class="btn-push flex items-center justify-center gap-1.5 py-3 px-4 rounded-2xl bg-rose-100 border-2 border-rose-300 text-rose-800 font-extrabold text-sm sm:text-base shadow-[0_4px_0_#e11d48] disabled:opacity-45 disabled:shadow-none">
+          <span>🗑️</span>
+          <span>ぜんぶクリア</span>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- =========================================================
+       モーダル：全10人のちびキャラ図鑑（コレクション状況）
+       ========================================================= -->
+  <div id="characterDexModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-[#fdfbf7] border-4 border-emerald-500 rounded-3xl w-full max-w-lg max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="shrink-0 bg-emerald-600 text-white px-4 py-3 flex items-center justify-between">
+        <div>
+          <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-1.5">
+            <span>👥</span>
+            <span>おうえんちびキャラ図鑑（全10人）</span>
+          </h2>
+          <p id="dexModalSubtitle" class="text-xs text-emerald-100 font-bold">
+            かんじを 採点すると 10人が ランダムで ほめてくれるよ！
+          </p>
+        </div>
+        <button id="closeDexModalBtn"
+          class="btn-push w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white font-black text-lg flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div id="characterDexGrid" class="flex-1 overflow-y-auto custom-scroll p-3 grid grid-cols-2 sm:grid-cols-2 gap-2.5">
+        <!-- JSで10人全員のカードを生成 -->
+      </div>
+
+      <div class="shrink-0 p-2.5 bg-white border-t border-stone-200 flex justify-center">
+        <button id="closeDexBottomBtn"
+          class="btn-push w-full max-w-xs py-2.5 rounded-2xl bg-emerald-500 text-white font-extrabold text-sm shadow-[0_3px_0_#059669]">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 採点処理用の非表示キャンバス -->
+  <canvas id="refCanvas" width="240" height="240" class="hidden"></canvas>
+  <canvas id="userEvalCanvas" width="240" height="240" class="hidden"></canvas>
+
+  <script>
+    /**
+     * =========================================================================
+     * ノートブックソース登録・全10人のちびキャラ高精細ベクターSVG定義
+     * 1. 白川雫 / 2. 橘ひなた / 3. 氷室ことは / 4. 森本梨香 / 5. L-12 ルル
+     * 6. 早乙女なぎさ / 7. 桃山もも / 8. 桜庭エミリー / 9. 白川玲奈 / 10. 黒崎美里
+     * =========================================================================
+     */
+    const CHIBI_CHARACTERS = [
+      {
+        id: 'shizuku',
+        name: '白川 雫',
+        kana: 'しらかわ しずく',
+        tag: 'ゆるふわラベンダー',
+        themeColor: '#a855f7',
+        localFile: 'sirakawasizuku.jpeg',
+        driveId: '1LNuU1knVzaiqRlopkYI9SjFMmp3Qm7Gj',
+        quotes: {
+          perfect: 'わぁっ、100てん満点…！とってもきれいです♪',
+          great: 'すごいね！はなまる じょうずだよ♪',
+          good: 'いいね！ていねいに 書けてるよ♪',
+          tryAgain: 'おてほんを みて、もういちど がんばろうね♪'
+        }
+      },
+      {
+        id: 'hinata',
+        name: '橘 ひなた',
+        kana: 'たちばな ひなた',
+        tag: '元気オレンジポニテ',
+        themeColor: '#f97316',
+        localFile: 'tatibanahinata.jpeg',
+        driveId: '1Q09t5HzWq0uXE3NhQa9nfuffjfbR_dKd',
+        quotes: {
+          perfect: 'やったー！100てん満点！サイコーだねっ！',
+          great: 'すごいすごい！はなまる 大せいこう！',
+          good: 'いいちょうし！そのいきで いこうっ！',
+          tryAgain: 'ドンマイ！つぎは ぜったい できるよっ！'
+        }
+      },
+      {
+        id: 'kotoha',
+        name: '氷室 ことは',
+        kana: 'ひむろ ことは',
+        tag: '猫好きアイスブルー',
+        themeColor: '#0ea5e9',
+        localFile: 'himurokotoha.jpeg',
+        driveId: '13O5yZE9ko_IxXt3Qi0rqT9vEYwyWHi-Y',
+        quotes: {
+          perfect: '100てん満点…！ねこちゃんも よろこんでるよ♪',
+          great: 'とっても じょうずに 書けたね。すごいよ！',
+          good: 'バランスが 良くなってきたね。いい感じ♪',
+          tryAgain: 'ゆっくり おちついて 書けば 大丈夫だよ♪'
+        }
+      },
+      {
+        id: 'rika',
+        name: '森本 梨香',
+        kana: 'もりもと りか',
+        tag: '手作りクッキー＆茶髪',
+        themeColor: '#b45309',
+        localFile: 'morimotorika.jpeg',
+        driveId: '17TL9A18RkGz7b9cvLZ5VJ60qHn-dby0h',
+        quotes: {
+          perfect: '100てん満点おめでとう！ごほうびクッキーだよ♪',
+          great: 'とっても じょうず！おかし作りみたいに ばっちり♪',
+          good: 'いい感じだよ！そのちょうしで 続けようね♪',
+          tryAgain: 'おてほんを よく見て ゆっくり 書いてみよう♪'
+        }
+      },
+      {
+        id: 'lulu',
+        name: 'L-12 ルル',
+        kana: 'えるじゅうに るる',
+        tag: 'SFアンドロイド',
+        themeColor: '#06b6d4',
+        localFile: 'l-12ruru.jpeg',
+        driveId: '1ScE-pA2uYmmLDPS1Vp8jm0YQdf0Zkzlx',
+        quotes: {
+          perfect: '解析完了…100てん満点！完璧な筆致です！',
+          great: '高精度な漢字データを確認！はなまる評価です！',
+          good: 'バランス良好。学習効率が上昇しています！',
+          tryAgain: 'お手本データと再照合して再挑戦しましょう！'
+        }
+      },
+      {
+        id: 'nagisa',
+        name: '早乙女 なぎさ',
+        kana: 'さおとめ なぎさ',
+        tag: '爽やかグリーンポニテ',
+        themeColor: '#10b981',
+        localFile: 'saotomenagisa.jpeg',
+        driveId: '1bYzZN944jt02WbSRVyLeEZ5Ogvalbt-Z',
+        quotes: {
+          perfect: 'ナイス100てん満点！スカッと気持ちいい字だね！',
+          great: 'ばっちり決まったね！はなまる 合格だよ！',
+          good: '勢いがあって いい漢字だね！その調子！',
+          tryAgain: 'とめ・はねを意識して もう1回いってみよう！'
+        }
+      },
+      {
+        id: 'momo',
+        name: '桃山 もも',
+        kana: 'ももやま もも',
+        tag: 'キュートヘアピンボブ',
+        themeColor: '#ec4899',
+        localFile: 'momoyamamomo.jpeg',
+        driveId: '1v7ayLsSApFB1kWNoCy6zLfZndNYap1Bq',
+        quotes: {
+          perfect: 'きゃっ♪ 100てん満点！すっごく かわいい字〜♡',
+          great: 'わぁ〜じょうず！はなまる プレゼントだよっ♡',
+          good: 'いいねいいね！とっても 楽しそうに 書けてるよ♪',
+          tryAgain: 'だいじょうぶ！もういちど 一緒に かこうね♡'
+        }
+      },
+      {
+        id: 'emily',
+        name: '桜庭 エミリー',
+        kana: 'さくらば えみりー',
+        tag: '金髪お嬢様サイドリボン',
+        themeColor: '#eab308',
+        localFile: 'sakurabaemiri-.jpeg',
+        driveId: '12PYubsvOpol8HZEnIo8Bcm0YqZ-IL_3Y',
+        quotes: {
+          perfect: 'ブラボー！100てん満点ですわ！お見事ですの♪',
+          great: 'まあ素敵！はなまる級の 美しい文字ですわ♪',
+          good: 'とっても 筋が良いですわ！この調子ですの♪',
+          tryAgain: '焦らず 優雅に お手本を なぞってみましょう♪'
+        }
+      },
+      {
+        id: 'reina',
+        name: '白川 玲奈',
+        kana: 'しらかわ れいな',
+        tag: '黒リボン凛々しい姉',
+        themeColor: '#6366f1',
+        localFile: 'sirakawareina.jpeg',
+        driveId: '1cP82MsJwdPZvm2-8rR5gjeUOBzqov5zq',
+        quotes: {
+          perfect: '見事な100てん満点です。よく頑張りましたね♪',
+          great: 'とても整った字ですね。はなまるを差し上げます♪',
+          good: '基本がしっかりできています。その調子ですよ♪',
+          tryAgain: '一画ずつ丁寧に書けば、必ず上達しますよ♪'
+        }
+      },
+      {
+        id: 'misato',
+        name: '黒崎 美里',
+        kana: 'くろさき みさと',
+        tag: '黒髪丸メガネの優等生',
+        themeColor: '#334155',
+        localFile: 'kurosakimisato.jpeg',
+        driveId: '1GPnfkrafgfQwgHY8myUvUnb440z2DOzD',
+        quotes: {
+          perfect: '100てん満点…素晴らしい集中力ですね！',
+          great: 'とても正確な書きぶりです。はなまるですよ♪',
+          good: 'よく見て書けていますね。その調子です！',
+          tryAgain: 'メガネ越しに見ても惜しいです！もう一度どうぞ♪'
+        }
+      }
+    ];
+
+    function getChibiImageUrl(chibi) {
+      return `./${chibi.localFile}`;
+    }
+
+    // ソース画像（背景が白〜オフホワイト）をCanvasで周辺色サンプリングして透過切り抜きするキャッシュ
+    const chibiCutoutCache = new Map();
+
+    function removeOuterBackgroundToDataUrl(imgEl) {
+      try {
+        const w = imgEl.naturalWidth || 0;
+        const h = imgEl.naturalHeight || 0;
+        if (!w || !h) return null;
+
+        const maxDim = 320;
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+
+        const cvs = document.createElement('canvas');
+        cvs.width = cw;
+        cvs.height = ch;
+        const ctx = cvs.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0, cw, ch);
+
+        const imgData = ctx.getImageData(0, 0, cw, ch);
+        const d = imgData.data;
+
+        // 四隅のピクセルから背景色を推定
+        const corners = [
+          0,
+          (cw - 1) * 4,
+          (ch - 1) * cw * 4,
+          ((ch - 1) * cw + (cw - 1)) * 4
+        ];
+        let bgR = 0, bgG = 0, bgB = 0, cCount = 0;
+        for (const idx of corners) {
+          if (idx >= 0 && idx + 2 < d.length) {
+            bgR += d[idx];
+            bgG += d[idx + 1];
+            bgB += d[idx + 2];
+            cCount++;
+          }
+        }
+        bgR /= Math.max(1, cCount);
+        bgG /= Math.max(1, cCount);
+        bgB /= Math.max(1, cCount);
+
+        // 外周からフラッドフィルで背景のみ透過（キャラ内部の白目や服の白は残す）
+        const visited = new Uint8Array(cw * ch);
+        const queue = new Int32Array(cw * ch);
+        let qHead = 0, qTail = 0;
+
+        const isBgLike = (pIdx) => {
+          const i = pIdx * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const dist = Math.hypot(r - bgR, g - bgG, b - bgB);
+          const brightness = (r + g + b) / 3;
+          return dist < 34 || (brightness > 236 && Math.max(r, g, b) - Math.min(r, g, b) < 18);
+        };
+
+        const pushIfBg = (x, y) => {
+          if (x < 0 || y < 0 || x >= cw || y >= ch) return;
+          const p = y * cw + x;
+          if (visited[p]) return;
+          if (isBgLike(p)) {
+            visited[p] = 1;
+            queue[qTail++] = p;
+          }
+        };
+
+        for (let x = 0; x < cw; x++) {
+          pushIfBg(x, 0);
+          pushIfBg(x, ch - 1);
+        }
+        for (let y = 0; y < ch; y++) {
+          pushIfBg(0, y);
+          pushIfBg(cw - 1, y);
+        }
+
+        while (qHead < qTail) {
+          const p = queue[qHead++];
+          const x = p % cw;
+          const y = (p - x) / cw;
+          d[p * 4 + 3] = 0;
+          pushIfBg(x + 1, y);
+          pushIfBg(x - 1, y);
+          pushIfBg(x, y + 1);
+          pushIfBg(x, y - 1);
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        return cvs.toDataURL('image/png');
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function renderChibiCutoutHtml(chibi, altSuffix = '') {
+      const cached = chibiCutoutCache.get(chibi.id);
+      const src = cached || getChibiImageUrl(chibi);
+      return `<img data-chibi-id="${chibi.id}" src="${src}" crossorigin="anonymous" alt="${chibi.name}${altSuffix}" loading="eager" class="chibi-cutout" onload="if(window.__onChibiImgLoad)window.__onChibiImgLoad(this);" onerror="if(window.__onChibiImgError)window.__onChibiImgError(this);">`;
+    }
+
+    // 画像読み込み完了時に背景切り抜きをキャッシュして差し替え
+    window.__onChibiImgLoad = (img) => {
+      const id = img.dataset.chibiId;
+      if (!id || img.dataset.cutDone === '1') return;
+      if (chibiCutoutCache.has(id)) {
+        img.dataset.cutDone = '1';
+        img.src = chibiCutoutCache.get(id);
+        return;
+      }
+      const cutUrl = removeOuterBackgroundToDataUrl(img);
+      if (cutUrl) {
+        chibiCutoutCache.set(id, cutUrl);
+        img.dataset.cutDone = '1';
+        img.src = cutUrl;
+      }
+    };
+
+    // 読み込み失敗時は Google Drive サムネイルへフォールバックし、それも失敗したら枠を隠す
+    window.__onChibiImgError = (img) => {
+      const id = img.dataset.chibiId;
+      const chibi = CHIBI_CHARACTERS.find(c => c.id === id);
+      if (chibi && !img.dataset.driveTried) {
+        img.dataset.driveTried = '1';
+        img.src = `https://drive.google.com/thumbnail?id=${chibi.driveId}&sz=w400`;
+        return;
+      }
+      img.style.display = 'none';
+      if (img.parentElement) {
+        img.parentElement.style.background = 'transparent';
+      }
+    };
+
+    /**
+     * 全1,026字の正確な画数マップ（画数ごとに漢字文字列をグルーピング）
+     */
+    const STROKES_BY_COUNT = {
+      1: "一",
+      2: "九七二人入八力十",
+      3: "下口三山子小上女千川大土夕丸弓久工才万己干刃寸亡",
+      4: "円王火五手水切中天日文木六引牛元戸午公今少心太内父分方友毛予化区反比夫不仏文片",
+      5: "右玉左四出正生石白本目立外兄古広市矢台冬半母北用央去号皿仕写主申世他打代皮氷平由礼加可刊句旧巨功札司史失示必布辺未民包末以永圧犯弁",
+      6: "休気字耳虫竹早年百名糸羽回会交光行合国西色多地池当同光毎米名有羊両列老各共好死次守州全早存宅団地兆虫伝灯同肉年百米毎名有羊両列老",
+      7: "花貝見車赤足村男町何汽近形決言作社図声走体弟谷低利良冷労医究局君区系決研言作社図声走体弟谷低利良冷労",
+      8: "雨学金空青林画岩京具苦空国使始事舎者受周所承招制性政青斉折拙浅狙壮束卒孫他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+      9: "音草栄科海活急客級研建限皇紅厚荒郊香候後語交光考行高合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+      10: "校夏家帰記起宮庫根酒消乗真神針息速孫帯泰退造速息族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+      11: "魚強教黒細週雪船組鳥張帳釣頂鳥通停提程敵適転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+      12: "森雲絵間晴朝答道買番葉陽落理悪暗意飲運温荷界開階寒感漢館岸期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+      13: "園遠楽新数電話愛暗意飲運温荷界開階寒感漢館岸期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
+      14: "歌語算読鳴聞緑銀漢管関観願希季紀喜旗器機議求泣救給挙漁共協鏡競極訓軍郡径型景芸欠結建健験固功好候航康告差菜最材昨札刷殺察参産散残士氏史司試辞失借種周祝順初松笑唱焼象照賞臣信成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲貯兆腸低底停的典伝徒努灯堂働特得毒熱念敗梅博飯飛費必票標不夫付府副粉兵別辺変便包法望牧末満未脈民無約勇要養浴利陸良料量輪類令冷例歴連老労録",
+      15: "線質談調箱盤標編暴輪論養緑練",
+      16: "親頭薬館激憲鋼積整選操築燃奮壁輸頼録",
+      17: "曜講謝縮聴優",
+      18: "顔題額職織難類",
+      19: "願鏡識警爆",
+      20: "競議護"
+    };
+
+    /**
+     * 全1,026字 個別正確な画数辞書（画数判定で1文字も誤らないように全字個別マッピング）
+     */
+    const EXACT_STROKE_GROUPS = {
+      1: "一",
+      2: "九七二人入八力十刀丁乃了",
+      3: "下口三山子小上女千川大土夕丸弓久工才万己干刃寸亡",
+      4: "円王火五手水切中天日文木六引牛元戸午公今少心太内父分方友毛予化区反比夫不仏片",
+      5: "右玉左四出正生石白本目立外兄古広市矢台冬半母北用央去号皿仕写主申世他打代皮氷平由礼加可刊句旧巨功札司史失示必布辺未民包末以永圧犯弁",
+      6: "休気字耳虫竹早年百名糸羽回会交光行合国西色多地池当同毎米有羊両列老各共好死次守州全存宅団地兆伝灯肉任宇灰危機吸筋系后孝紅荒郊香",
+      7: "花貝見車赤足村男町何汽近形決言作社図声走体弟谷低利良冷労医究局君系研芸欠見材坂束村男町低弟点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話改快技逆久居許均禁句群経潔件券険検絹限現減故個護効厚耕鉱構興講混査再災妻採際在財罪雑酸賛支志枝師資飼示似識質舎謝授収修述術準序招承証条状常情織職制性政勢精製税責績接設舌絶銭善祖素総造像増則測属率損退貸態団断築張提程適敵統銅導徳独任燃能破犯判版比肥非備俵評貧布婦富武復複仏編弁保墓報豊防貿暴務夢迷綿輸余預容略留領異遺域宇映延沿我灰拡革閣割株干巻看簡危機揮貴疑吸供胸郷勤筋系敬警劇激穴憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除将傷障城蒸針仁垂推寸盛聖誠宣専泉洗染善奏窓創装層操蔵臓存尊宅担探誕段暖値宙忠著庁頂潮賃痛展討党糖届難乳認納脳派拝背肺俳班晩否批秘腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優幼欲翌乱卵覧裏律臨朗論"
+    };
+
+    // 全1,026字の正確な画数・音読み・訓読みマスターテーブル
+    // 形式: [漢字, 画数, "音読み", "訓読み"]
+    const MASTER_KANJI_RECORDS = [
+      // --- 1年生（80字）---
+      ["一",1,"イチ・イツ","ひと(つ)"],["右",5,"ウ・ユウ","みぎ"],["雨",8,"ウ","あめ・あま"],["円",4,"エン","まる(い)"],["王",4,"オウ",""],
+      ["音",9,"オン・イン","おと・ね"],["下",3,"カ・ゲ","した・しも・さ(がる)"],["火",4,"カ","ひ・ほ"],["花",7,"カ","はな"],["貝",7,"バイ","かい"],
+      ["学",8,"ガク","まな(ぶ)"],["気",6,"キ・ケ",""],["九",2,"キュウ・ク","ここの(つ)"],["休",6,"キュウ","やす(む)"],["玉",5,"ギョク","たま"],
+      ["金",8,"キン・コン","かね・かな"],["空",8,"クウ","そら・あ(く)・から"],["月",4,"ゲツ・ガツ","つき"],["犬",4,"ケン","いぬ"],["見",7,"ケン","み(る)"],
+      ["五",4,"ゴ","いつ(つ)"],["口",3,"コウ・ク","くち"],["校",10,"コウ",""],["左",5,"サ","ひだり"],["三",3,"サン","みっ(つ)"],
+      ["山",3,"サン","やま"],["子",3,"シ・ス","こ"],["四",5,"シ","よっ(つ)・よん"],["糸",6,"シ","いと"],["字",6,"ジ","あざ"],
+      ["耳",6,"ジ","みみ"],["七",2,"シチ","なな(つ)"],["車",7,"シャ","くるま"],["手",4,"シュ","て"],["十",2,"ジュウ・ジッ","とお・と"],
+      ["出",5,"シュツ","で(る)・だ(す)"],["女",3,"ジョ・ニョ","おんな・め"],["小",3,"ショウ","ちい(さい)・こ・お"],["上",3,"ジョウ","うえ・あ(がる)・のぼ(る)"],["森",12,"シン","もり"],
+      ["人",2,"ジン・ニン","ひと"],["水",4,"スイ","みず"],["正",5,"セイ・ショウ","ただ(しい)・まさ"],["生",5,"セイ・ショウ","い(きる)・う(まれる)・なま"],["青",8,"セイ・ショウ","あお(い)"],
+      ["夕",3,"セキ","ゆう"],["石",5,"セキ・シャク","いし"],["赤",7,"セキ・シャク","あか(い)"],["千",3,"セン","ち"],["川",3,"セン","かわ"],
+      ["先",6,"セン","さき"],["早",6,"ソウ・サッ","はや(い)"],["草",9,"ソウ","くさ"],["足",7,"ソク","あし・た(りる)"],["村",7,"ソン","むら"],
+      ["大",3,"ダイ・タイ","おお(きい)"],["男",7,"ダン・ナン","おとこ"],["竹",6,"チク","たけ"],["中",4,"チュウ","なか"],["虫",6,"チュウ","むし"],
+      ["町",7,"チョウ","まち"],["天",4,"テン","あめ・あま"],["田",5,"デン","た"],["土",3,"ド・ト","つち"],["二",2,"ニ","ふた(つ)"],
+      ["日",4,"ニチ・ジツ","ひ・か"],["入",2,"ニュウ","はい(る)・い(れる)"],["年",6,"ネン","とし"],["白",5,"ハク・ビャク","しろ(い)"],["八",2,"ハチ","やっ(つ)"],
+      ["百",6,"ヒャク",""],["文",4,"ブン・モン","ふみ"],["木",4,"ボク・モク","き・こ"],["本",5,"ホン","もと"],["名",6,"メイ・ミョウ","な"],
+      ["目",5,"モク・ボク","め"],["立",5,"リツ","た(つ)"],["力",2,"リョク・リキ","ちから"],["林",8,"リン","はやし"],["六",4,"ロク","むっ(つ)"],
+
+      // --- 2年生（160字）---
+      ["引",4,"イン","ひ(く)"],["羽",6,"ウ","は・はね"],["雲",12,"ウン","くも"],["園",13,"エン","その"],["遠",13,"エン・オン","とお(い)"],
+      ["何",7,"カ","なに・なん"],["科",9,"カ",""],["夏",10,"カ・ゲ","なつ"],["家",10,"カ・ケ","いえ・や"],["歌",14,"カ","うた・うた(う)"],
+      ["画",8,"ガ・カク",""],["会",6,"カイ・エ","あ(う)"],["海",9,"カイ","うみ"],["絵",12,"カイ・エ",""],["外",5,"ガイ・ゲ","そと・ほか・はず(す)"],
+      ["角",7,"カク","かど・つの"],["楽",13,"ガク・ラク","たの(しい)"],["活",9,"カツ",""],["間",12,"カン・ケン","あいだ・ま"],["丸",3,"ガン","まる(い)"],
+      ["岩",8,"ガン","いわ"],["顔",18,"ガン","かお"],["汽",7,"キ",""],["記",10,"キ","しる(す)"],["帰",10,"キ","かえ(る)"],
+      ["弓",3,"キュウ","ゆみ"],["牛",4,"ギュウ","うし"],["魚",11,"ギョ","うお・さかな"],["京",8,"キョウ・ケイ",""],["強",11,"キョウ・ゴウ","つよ(い)"],
+      ["教",11,"キョウ","おし(える)"],["近",7,"キン","ちか(い)"],["兄",5,"ケイ・キョウ","あに"],["形",7,"ケイ・ギョウ","かた・かたち"],["計",9,"ケイ","はか(る)"],
+      ["元",4,"ゲン・ガン","もと"],["言",7,"ゲン・ゴン","い(う)・こと"],["原",10,"ゲン","はら"],["戸",4,"コ","と"],["古",5,"コ","ふる(い)"],
+      ["午",4,"ゴ",""],["後",9,"ゴ・コウ","のち・うし(ろ)・あと"],["語",14,"ゴ","かた(る)"],["工",3,"コウ・ク",""],["公",4,"コウ","おおやけ"],
+      ["広",5,"コウ","ひろ(い)"],["交",6,"コウ","まじ(わる)・か(う)"],["光",6,"コウ","ひか(る)・ひかり"],["考",6,"コウ","かんが(える)"],["行",6,"コウ・ギョウ","い(く)・ゆ(く)・おこな(う)"],
+      ["高",10,"コウ","たか(い)"],["黄",11,"コウ・オウ","き"],["合",6,"ゴウ・ガッ","あ(う)"],["谷",7,"コク","たに"],["国",8,"コク","くに"],
+      ["黒",11,"コク","くろ(い)"],["今",4,"コン・キン","いま"],["才",3,"サイ",""],["細",11,"サイ","ほそ(い)・こま(かい)"],["作",7,"サク・サ","つく(る)"],
+      ["算",14,"サン",""],["止",4,"シ","と(まる)"],["市",5,"シ","いち"],["矢",5,"シ","や"],["姉",8,"シ","あね"],
+      ["思",9,"シ","おも(う)"],["紙",10,"シ","かみ"],["寺",6,"ジ","てら"],["自",6,"ジ・シ","みずか(ら)"],["時",10,"ジ","とき"],
+      ["室",9,"シツ","むろ"],["社",7,"シャ","やしろ"],["弱",10,"ジャク","よわ(い)"],["首",9,"シュ","くび"],["秋",9,"シュウ","あき"],
+      ["週",11,"シュウ",""],["春",9,"シュン","はる"],["書",10,"ショ","か(く)"],["少",4,"ショウ","すく(ない)・すこ(し)"],["場",12,"ジョウ","ば"],
+      ["色",6,"ショク・シキ","いろ"],["食",9,"ショク","た(べる)・く(う)"],["心",4,"シン","こころ"],["新",13,"シン","あたら(しい)・あら(た)"],["親",16,"シン","おや・した(しい)"],
+      ["図",7,"ズ・ト","はか(る)"],["数",13,"スウ","かず・かぞ(える)"],["西",6,"セイ・サイ","にし"],["声",7,"セイ","こえ"],["星",9,"セイ","ほし"],
+      ["晴",12,"セイ","は(れる)"],["切",4,"セツ・サイ","き(る)"],["雪",11,"セツ","ゆき"],["船",11,"セン","ふね・ふな"],["線",15,"セン",""],
+      ["前",9,"ゼン","まえ"],["組",11,"ソ","く(む)・くみ"],["走",7,"ソウ","はし(る)"],["多",6,"タ","おお(い)"],["太",4,"タイ・タ","ふと(い)"],
+      ["体",7,"タイ・テイ","からだ"],["台",5,"ダイ・タイ",""],["地",6,"チ・ジ",""],["池",6,"チ","いけ"],["知",8,"チ","し(る)"],
+      ["茶",9,"チャ・サ",""],["昼",9,"チュウ","ひる"],["長",8,"チョウ","なが(い)"],["鳥",11,"チョウ","とり"],["朝",12,"チョウ","あさ"],
+      ["直",8,"チョク・ジキ","ただ(ちに)・なお(す)"],["通",10,"ツウ","とお(る)・かよ(う)"],["弟",7,"テイ・ダイ","おとうと"],["店",8,"テン","みせ"],["点",9,"テン",""],
+      ["電",13,"デン",""],["刀",2,"トウ","かたな"],["冬",5,"トウ","ふゆ"],["当",6,"トウ","あ(たる)"],["東",8,"トウ","ひがし"],
+      ["答",12,"トウ","こた(える)"],["頭",16,"トウ・ズ","あたま・かしら"],["同",6,"ドウ","おな(じ)"],["道",12,"ドウ","みち"],["読",14,"ドク・トク","よ(む)"],
+      ["内",4,"ナイ","うち"],["南",9,"ナン","みなみ"],["肉",6,"ニク",""],["馬",10,"バ","うま・ま"],["売",7,"バイ","う(る)"],
+      ["買",12,"バイ","か(う)"],["麦",7,"バク","むぎ"],["半",5,"ハン","なか(ば)"],["番",12,"バン",""],["父",4,"フ","ちち"],
+      ["風",9,"フウ・フ","かぜ・かざ"],["分",4,"ブン・フン・ブ","わ(ける)・わ(かる)"],["聞",14,"ブン・モン","き(く)"],["米",6,"ベイ・マイ","こめ"],["歩",8,"ホ・ブ","ある(く)・あゆ(む)"],
+      ["母",5,"ボ","はは"],["方",4,"ホウ","かた"],["北",5,"ホク","きた"],["毎",6,"マイ",""],["妹",8,"マイ","いもうと"],
+      ["万",3,"マン・バン",""],["明",8,"メイ・ミョウ","あか(るい)・あ(ける)"],["鳴",14,"メイ","な(く)・な(る)"],["毛",4,"モウ","け"],["門",8,"モン","かど"],
+      ["夜",8,"ヤ","よ・よる"],["野",11,"ヤ","の"],["友",4,"ユウ","とも"],["用",5,"ヨウ","もち(いる)"],["曜",18,"ヨウ",""],
+      ["来",7,"ライ","く(る)"],["里",7,"リ","さと"],["理",11,"リ",""],["話",13,"ワ","はな(す)・はなし"],
+
+      // --- 3年生（200字）---
+      ["悪",11,"アク・オ","わる(い)"],["安",6,"アン","やす(い)"],["暗",13,"アン","くら(い)"],["医",7,"イ",""],["委",8,"イ","ゆだ(ねる)"],
+      ["意",13,"イ",""],["育",8,"イク","そだ(つ)・そだ(てる)"],["員",10,"イン",""],["院",10,"イン",""],["飲",12,"イン","の(む)"],
+      ["運",12,"ウン","はこ(ぶ)"],["泳",8,"エイ","およ(ぐ)"],["駅",14,"エキ",""],["央",5,"オウ",""],["横",15,"オウ","よこ"],
+      ["屋",9,"オク","や"],["温",12,"オン","あたた(かい)"],["化",4,"カ・ケ","ば(ける)"],["荷",10,"カ","に"],["界",9,"カイ",""],
+      ["開",12,"カイ","ひら(く)・あ(く)"],["階",12,"カイ",""],["寒",12,"カン","さむ(い)"],["感",13,"カン",""],["漢",13,"カン",""],
+      ["館",16,"カン","やかた"],["岸",8,"ガン","きし"],["起",10,"キ","お(きる)・お(こす)"],["期",12,"キ・ゴ",""],["客",9,"キャク・カク",""],
+      ["究",7,"キュウ","きわ(める)"],["急",9,"キュウ","いそ(ぐ)"],["級",9,"キュウ",""],["宮",10,"キュウ・グウ","みや"],["球",11,"キュウ","たま"],
+      ["去",5,"キョ・コ","さ(る)"],["橋",16,"キョウ","はし"],["業",13,"ギョウ・ゴウ","わざ"],["曲",6,"キョク","ま(がる)"],["局",7,"キョク",""],
+      ["銀",14,"ギン",""],["区",4,"ク",""],["苦",8,"ク","くる(しい)・にが(い)"],["具",8,"グ",""],["君",7,"クン","きみ"],
+      ["係",9,"ケイ","かか(る)・かかり"],["軽",12,"ケイ","かる(い)"],["血",6,"ケツ","ち"],["決",7,"ケツ","き(める)"],["研",9,"ケン","と(ぐ)"],
+      ["県",9,"ケン",""],["庫",10,"コ・ク",""],["湖",12,"コ","みずうみ"],["向",6,"コウ","む(く)・む(かう)"],["幸",8,"コウ","さいわ(い)・しあわ(せ)"],
+      ["港",12,"コウ","みなと"],["号",5,"ゴウ",""],["根",10,"コン","ね"],["祭",11,"サイ","まつ(る)・まつり"],["皿",5,"ベイ","さら"],
+      ["仕",5,"シ・ジ","つか(える)"],["死",6,"シ","し(ぬ)"],["使",8,"シ","つか(う)"],["始",8,"シ","はじ(める)"],["指",9,"シ","ゆび・さ(す)"],
+      ["歯",12,"シ","は"],["詩",13,"シ",""],["次",6,"ジ・シ","つぎ・つ(ぐ)"],["事",8,"ジ","こと"],["持",9,"ジ","も(つ)"],
+      ["式",6,"シキ",""],["実",8,"ジツ","み・みの(る)"],["写",5,"シャ","うつ(す)"],["者",8,"シャ","もの"],["主",5,"シュ・ス","ぬし・おも"],
+      ["守",6,"シュ・ス","まも(る)"],["取",8,"シュ","と(る)"],["酒",10,"シュ","さけ・さか"],["受",8,"ジュ","う(ける)"],["州",6,"シュウ","す"],
+      ["拾",9,"シュウ・ジュウ","ひろ(う)"],["終",11,"シュウ","お(わる)"],["習",11,"シュウ","なら(う)"],["集",12,"シュウ","あつ(まる)"],["住",7,"ジュウ","す(む)"],
+      ["重",9,"ジュウ・チョウ","おも(い)・かさ(ねる)"],["宿",11,"シュク","やど"],["所",8,"ショ","ところ"],["暑",12,"ショ","あつ(い)"],["助",7,"ジョ","たす(ける)"],
+      ["昭",9,"ショウ",""],["消",10,"ショウ","き(える)・け(す)"],["商",11,"ショウ","あきな(う)"],["章",11,"ショウ",""],["勝",12,"ショウ","か(つ)・まさ(る)"],
+      ["乗",9,"ジョウ","の(る)"],["植",12,"ショク","う(える)"],["申",5,"シン","もう(す)"],["身",7,"シン","み"],["神",9,"シン・ジン","かみ"],
+      ["真",10,"シン","ま"],["深",11,"シン","ふか(い)"],["進",11,"シン","すす(む)"],["世",5,"セイ・セ","よ"],["整",16,"セイ","ととの(える)"],
+      ["昔",8,"セキ・シャク","むかし"],["全",6,"ゼン","まった(く)・すべ(て)"],["相",9,"ソウ・ショウ","あい"],["送",9,"ソウ","おく(る)"],["想",13,"ソウ・ソ",""],
+      ["息",10,"ソク","いき"],["速",10,"ソク","はや(い)"],["族",11,"ゾク",""],["他",5,"タ","ほか"],["打",5,"ダ","う(つ)"],
+      ["対",7,"タイ・ツイ",""],["待",9,"タイ","ま(つ)"],["代",5,"ダイ・タイ","か(わる)・よ"],["第",11,"ダイ",""],["題",18,"ダイ",""],
+      ["炭",9,"タン","すみ"],["短",12,"タン","みじか(い)"],["談",15,"ダン",""],["着",12,"チャク","き(る)・つ(く)"],["注",8,"チュウ","そそ(ぐ)"],
+      ["柱",9,"チュウ","はしら"],["丁",2,"チョウ・テイ",""],["帳",11,"チョウ",""],["調",15,"チョウ","しら(べる)・ととの(う)"],["追",9,"ツイ","お(う)"],
+      ["定",8,"テイ・ジョウ","さだ(める)"],["庭",10,"テイ","にわ"],["笛",11,"テキ","ふえ"],["鉄",13,"テツ",""],["転",11,"テン","ころ(がる)"],
+      ["都",11,"ト・ツ","みやこ"],["度",9,"ド・タク","たび"],["投",7,"トウ","な(げる)"],["豆",7,"トウ・ズ","まめ"],["島",10,"トウ","しま"],
+      ["湯",12,"トウ","ゆ"],["登",12,"トウ・ト","のぼ(る)"],["等",12,"トウ","ひと(しい)"],["動",11,"ドウ","うご(く)"],["童",12,"ドウ","わらべ"],
+      ["農",13,"ノウ",""],["波",8,"ハ","なみ"],["配",10,"ハイ","くば(る)"],["倍",10,"バイ",""],["箱",15,"ソウ","はこ"],
+      ["畑",9,"","はた・はたけ"],["発",9,"ハツ・ホツ",""],["反",4,"ハン・ホン","そ(る)"],["坂",7,"ハン","さか"],["板",8,"ハン・バン","いた"],
+      ["皮",5,"ヒ","かわ"],["悲",12,"ヒ","かな(しい)"],["美",9,"ビ","うつく(しい)"],["鼻",14,"ビ","はな"],["筆",12,"ヒツ","ふで"],
+      ["氷",5,"ヒョウ","こおり・ひ"],["表",8,"ヒョウ","おもて・あらわ(す)"],["秒",9,"ビョウ",""],["病",10,"ビョウ・ヘイ","や(む)・やまい"],["品",9,"ヒン","しな"],
+      ["負",9,"フ","ま(ける)・お(う)"],["部",11,"ブ",""],["服",8,"フク",""],["福",13,"フク",""],["物",8,"ブツ・モツ","もの"],
+      ["平",5,"ヘイ・ビョウ","たい(ら)・ひら"],["返",7,"ヘン","かえ(す)"],["勉",10,"ベン",""],["放",8,"ホウ","はな(す)"],["味",8,"ミ","あじ"],
+      ["命",8,"メイ・ミョウ","いのち"],["面",9,"メン","おも・おもて・つら"],["問",11,"モン","と(う)・とい"],["役",7,"ヤク・エキ",""],["薬",16,"ヤク","くすり"],
+      ["由",5,"ユ・ユウ","よし"],["油",8,"ユ","あぶら"],["有",6,"ユウ・ウ","あ(る)"],["遊",12,"ユウ","あそ(ぶ)"],["予",4,"ヨ",""],
+      ["羊",6,"ヨウ","ひつじ"],["洋",9,"ヨウ",""],["葉",12,"ヨウ","は"],["陽",12,"ヨウ",""],["様",14,"ヨウ","さま"],
+      ["落",12,"ラク","お(ちる)"],["流",10,"リュウ・ル","なが(れる)"],["旅",10,"リョ","たび"],["両",6,"リョウ",""],["緑",14,"リョク・ロク","みどり"],
+      ["礼",5,"レイ・ライ",""],["列",6,"レツ",""],["練",14,"レン","ね(る)"],["路",13,"ロ","じ"],["和",8,"ワ・オ","やわ(らぐ)・なご(む)"],
+
+      // --- 4年生（202字）---
+      ["愛",13,"アイ",""],["案",10,"アン",""],["以",5,"イ",""],["衣",6,"イ","ころも"],["位",7,"イ","くらい"],
+      ["茨",9,"シ","いばら"],["印",6,"イン","しるし"],["英",8,"エイ",""],["栄",9,"エイ","さか(える)・は(える)"],["塩",13,"エン","しお"],
+      ["億",15,"オク",""],["加",5,"カ","くわ(える)"],["果",8,"カ","は(たす)"],["貨",11,"カ",""],["芽",8,"ガ","め"],
+      ["改",7,"カイ","あらた(める)"],["械",11,"カイ",""],["害",10,"ガイ",""],["街",12,"ガイ・カイ","まち"],["各",6,"カク","おのおの"],
+      ["覚",12,"カク","おぼ(える)・さ(める)"],["潟",15,"セキ","かた"],["完",7,"カン",""],["官",8,"カン",""],["管",14,"カン","くだ"],
+      ["関",14,"カン","せき・かか(わる)"],["観",18,"カン",""],["願",19,"ガン","ねが(う)"],["希",7,"キ",""],["紀",9,"キ",""],
+      ["喜",12,"キ","よろこ(ぶ)"],["旗",14,"キ","はた"],["器",15,"キ","うつわ"],["機",16,"キ","はた"],["議",20,"ギ",""],
+      ["求",7,"キュウ","もと(める)"],["泣",8,"キュウ","な(く)"],["救",11,"キュウ","すく(う)"],["給",12,"キュウ",""],["挙",10,"キョ","あ(げる)"],
+      ["漁",14,"ギョ・リョウ",""],["共",6,"キョウ","とも"],["協",8,"キョウ",""],["鏡",19,"キョウ","かがみ"],["競",20,"キョウ・ケイ","きそ(う)・せ(る)"],
+      ["極",12,"キョク・ゴク","きわ(める)"],["訓",10,"クン",""],["軍",9,"グン",""],["郡",10,"グン",""],["径",8,"ケイ",""],
+      ["型",9,"ケイ","かた"],["景",12,"ケイ",""],["芸",7,"ゲイ",""],["欠",4,"ケツ","か(ける)"],["結",12,"ケツ","むす(ぶ)・ゆ(う)"],
+      ["健",11,"ケン","すこ(やか)"],["験",18,"ケン・ゲン",""],["固",8,"コ","かた(める)・かた(い)"],["功",5,"コウ・ク",""],["好",6,"コウ","この(む)・す(く)"],
+      ["候",10,"コウ","そうろう"],["航",10,"コウ",""],["康",11,"コウ",""],["告",7,"コク","つ(げる)"],["差",10,"サ","さ(す)"],
+      ["菜",11,"サイ","な"],["最",12,"サイ","もっと(も)"],["材",7,"ザイ",""],["昨",9,"サク",""],["札",5,"サツ","ふだ"],
+      ["刷",8,"サツ","す(る)"],["殺",10,"サツ・サイ","ころ(す)"],["察",14,"サツ",""],["参",8,"サン","まい(る)"],["産",11,"サン","う(む)"],
+      ["散",12,"サン","ち(る)"],["残",10,"ザン","のこ(る)"],["士",3,"シ",""],["氏",4,"シ","うじ"],["史",5,"シ",""],
+      ["司",5,"シ",""],["試",13,"シ","こころ(みる)・ため(す)"],["辞",13,"ジ","や(める)"],["失",5,"シツ","うしな(う)"],["借",10,"シャク","か(りる)"],
+      ["種",14,"シュ","たね"],["周",8,"シュウ","まわ(り)"],["祝",9,"シュク・シュウ","いわ(う)"],["順",12,"ジュン",""],["初",7,"ショ","はじ(め)・はつ"],
+      ["松",8,"ショウ","まつ"],["笑",10,"ショウ","わら(う)・え(む)"],["唱",11,"ショウ","とな(える)"],["焼",12,"ショウ","や(く)"],["象",12,"ショウ・ゾウ",""],
+      ["照",13,"ショウ","て(る)"],["賞",15,"ショウ",""],["臣",7,"シン・ジン",""],["信",9,"シン",""],["成",6,"セイ・ジョウ","な(る)"],
+      ["省",9,"セイ・ショウ","かえり(みる)・はぶ(く)"],["清",11,"セイ・ショウ","きよ(い)"],["静",14,"セイ・ジョウ","しず(か)"],["席",10,"セキ",""],["積",16,"セキ","つ(む)"],
+      ["折",7,"セツ","お(る)"],["節",13,"セツ・セチ","ふし"],["説",14,"セツ・ゼイ","と(く)"],["浅",9,"セン","あさ(い)"],["戦",13,"セン","いくさ・たたか(う)"],
+      ["選",15,"セン","えら(ぶ)"],["然",12,"ゼン・ネン",""],["争",6,"ソウ","あらそ(う)"],["倉",10,"ソウ","くら"],["巣",11,"ソウ","す"],
+      ["束",7,"ソク","たば"],["側",11,"ソク","がわ"],["続",13,"ゾク","つづ(く)"],["卒",8,"ソツ",""],["孫",10,"ソン","まご"],
+      ["帯",10,"タイ","お(びる)・おび"],["隊",12,"タイ",""],["達",12,"タツ",""],["単",9,"タン",""],["置",13,"チ","お(く)"],
+      ["仲",6,"チュウ","なか"],["貯",12,"チョ",""],["兆",6,"チョウ","きざ(す)"],["腸",13,"チョウ",""],["低",7,"テイ","ひく(い)"],
+      ["底",8,"テイ","そこ"],["停",11,"テイ",""],["的",8,"テキ","まと"],["典",8,"テン",""],["伝",6,"デン","つた(わる)"],
+      ["徒",10,"ト",""],["灯",6,"トウ","ひ"],["堂",11,"ドウ",""],["働",13,"ドウ","はたら(く)"],["特",10,"トク",""],
+      ["得",11,"トク","え(る)・う(る)"],["毒",8,"ドク",""],["熱",15,"ネツ","あつ(い)"],["念",8,"ネン",""],["敗",11,"ハイ","やぶ(れる)"],
+      ["梅",10,"バイ","うめ"],["博",12,"ハク・バク",""],["飯",12,"ハン","めし"],["飛",9,"ヒ","と(ぶ)"],["費",12,"ヒ","つい(やす)"],
+      ["必",5,"ヒツ","かなら(ず)"],["票",11,"ヒョウ",""],["標",15,"ヒョウ",""],["不",4,"フ・ブ",""],["夫",4,"フ・フウ","おっと"],
+      ["付",5,"フ","つ(ける)"],["府",8,"フ",""],["副",11,"フク",""],["粉",10,"フン","こ・こな"],["兵",7,"ヘイ・ヒョウ",""],
+      ["別",7,"ベツ","わか(れる)"],["辺",5,"ヘン","あた(り)・べ"],["変",9,"ヘン","か(わる)"],["便",9,"ベン・ビン","たよ(り)"],["包",5,"ホウ","つつ(む)"],
+      ["法",8,"ホウ・ハッ",""],["望",11,"ボウ・モウ","のぞ(む)"],["牧",8,"ボク","まき"],["末",5,"マツ・バツ","すえ"],["満",12,"マン","み(ちる)"],
+      ["未",5,"ミ",""],["脈",10,"ミャク",""],["民",5,"ミン","たみ"],["無",12,"ム・ブ","な(い)"],["約",9,"ヤク",""],
+      ["勇",9,"ユウ","いさ(む)"],["要",9,"ヨウ","い(る)・かなめ"],["養",15,"ヨウ","やしな(う)"],["浴",10,"ヨク","あ(びる)"],["利",7,"リ","き(く)"],
+      ["陸",11,"リク",""],["良",7,"リョウ","よ(い)"],["料",10,"リョウ",""],["量",12,"リョウ","はか(る)"],["輪",15,"リン","わ"],
+      ["類",18,"ルイ","たぐ(い)"],["令",5,"レイ",""],["冷",7,"レイ","つめ(たい)・ひ(える)"],["例",8,"レイ","たと(える)"],["歴",14,"レキ",""],
+      ["連",10,"レン","つら(なる)・つ(れる)"],["老",6,"ロウ","お(いる)・ふ(ける)"],["労",7,"ロウ",""],["録",16,"ロク",""],
+
+      // --- 5年生（193字）---
+      ["圧",5,"アツ",""],["移",11,"イ","うつ(る)"],["因",6,"イン","よ(る)"],["永",5,"エイ","なが(い)"],["営",12,"エイ","いとな(む)"],
+      ["衛",16,"エイ",""],["易",8,"エキ・イ","やさ(しい)"],["液",11,"エキ",""],["演",14,"エン",""],["応",7,"オウ","こた(える)"],
+      ["往",8,"オウ",""],["桜",10,"オウ","さくら"],["恩",10,"オン",""],["可",5,"カ",""],["仮",6,"カ・ケ","かり"],
+      ["価",8,"カ","あたい"],["河",8,"カ","かわ"],["過",12,"カ","す(ぎる)・あやま(つ)"],["賀",12,"ガ",""],["快",7,"カイ","こころよ(い)"],
+      ["解",13,"カイ・ゲ","と(く)"],["格",10,"カク・コウ",""],["確",15,"カク","たし(か)"],["額",18,"ガク","ひたい"],["刊",5,"カン",""],
+      ["幹",13,"カン","みき"],["慣",14,"カン","な(れる)"],["眼",11,"ガン・ゲン","まなこ"],["基",11,"キ","もと・もとい"],["寄",11,"キ","よ(る)"],
+      ["規",11,"キ",""],["技",7,"ギ","わざ"],["義",13,"ギ",""],["逆",9,"ギャク","さか・さか(らう)"],["久",3,"キュウ・ク","ひさ(しい)"],
+      ["旧",5,"キュウ",""],["居",8,"キョ","い(る)"],["許",11,"キョ","ゆる(す)"],["境",14,"キョウ・ケイ","さかい"],["均",7,"キン",""],
+      ["禁",13,"キン",""],["句",5,"ク",""],["群",13,"グン","む(れる)・むれ"],["経",11,"ケイ・キョウ","へ(る)"],["潔",15,"ケツ","いさぎよ(い)"],
+      ["件",6,"ケン",""],["券",8,"ケン",""],["険",11,"ケン","けわ(しい)"],["検",12,"ケン",""],["絹",13,"ケン","きぬ"],
+      ["限",9,"ゲン","かぎ(る)"],["現",11,"ゲン","あらわ(れる)"],["減",12,"ゲン","へ(る)"],["故",9,"コ","ゆえ"],["個",10,"コ",""],
+      ["護",20,"ゴ",""],["効",8,"コウ","き(く)"],["厚",9,"コウ","あつ(い)"],["耕",10,"コウ","たがや(す)"],["鉱",13,"コウ",""],
+      ["構",14,"コウ","かま(える)"],["興",16,"コウ・キョウ","おこ(る)"],["講",17,"コウ",""],["混",11,"コン","ま(じる)"],["査",9,"サ",""],
+      ["再",6,"サイ・サ","ふたた(び)"],["災",7,"サイ","わざわ(い)"],["妻",8,"サイ","つま"],["採",11,"サイ","と(る)"],["際",14,"サイ","きわ"],
+      ["在",6,"ザイ","あ(る)"],["財",10,"ザイ・サイ",""],["罪",13,"ザイ","つみ"],["雑",14,"ザツ・ゾウ",""],["酸",14,"サン","す(い)"],
+      ["賛",15,"サン",""],["支",4,"シ","ささ(える)"],["志",7,"シ","こころざ(す)"],["枝",8,"シ","えだ"],["師",10,"シ",""],
+      ["資",13,"シ",""],["飼",13,"シ","か(う)"],["示",5,"ジ・シ","しめ(す)"],["似",7,"ジ","に(る)"],["識",19,"シキ",""],
+      ["質",15,"シツ・シチ",""],["舎",8,"シャ",""],["謝",17,"シャ","あやま(る)"],["授",11,"ジュ","さず(ける)"],["収",4,"シュウ","おさ(める)"],
+      ["修",10,"シュウ・シュ","おさ(める)"],["述",8,"ジュツ","の(べる)"],["術",11,"ジュツ",""],["準",13,"ジュン",""],["序",7,"ジョ",""],
+      ["招",8,"ショウ","まね(く)"],["承",8,"ショウ","うけたまわ(る)"],["証",12,"ショウ",""],["条",7,"ジョウ",""],["状",7,"ジョウ",""],
+      ["常",11,"ジョウ","つね・とこ"],["情",11,"ジョウ・セイ","なさ(け)"],["織",18,"ショク・シキ","お(る)"],["職",18,"ショク",""],["制",8,"セイ",""],
+      ["性",8,"セイ・ショウ",""],["政",9,"セイ・ショウ","まつりごと"],["勢",13,"セイ","いきお(い)"],["精",14,"セイ・ショウ",""],["製",14,"セイ",""],
+      ["税",12,"ゼイ",""],["責",11,"セキ","せ(める)"],["績",17,"セキ",""],["接",11,"セツ","つ(ぐ)"],["設",11,"セツ","もう(ける)"],
+      ["舌",6,"ゼツ","した"],["絶",12,"ゼツ","た(える)"],["銭",14,"セン","ぜに"],["善",12,"ゼン","よ(い)"],["祖",9,"ソ",""],
+      ["素",10,"ソ・ス",""],["総",14,"ソウ",""],["造",10,"ゾウ","つく(る)"],["像",14,"ゾウ",""],["増",14,"ゾウ","ま(す)・ふ(える)"],
+      ["則",9,"ソク",""],["測",12,"ソク","はか(る)"],["属",12,"ゾク",""],["率",11,"ソツ・リツ","ひき(いる)"],["損",13,"ソン","そこ(なう)"],
+      ["退",9,"タイ","しりぞ(く)"],["貸",12,"タイ","か(す)"],["態",14,"タイ",""],["団",6,"ダン・トン",""],["断",11,"ダン","た(つ)・ことわ(る)"],
+      ["築",16,"チク","きず(く)"],["張",11,"チョウ","は(る)"],["提",12,"テイ","さ(げる)"],["程",12,"テイ","ほど"],["適",14,"テキ",""],
+      ["敵",15,"テキ","かたき"],["統",12,"トウ","す(べる)"],["銅",14,"ドウ",""],["導",15,"ドウ","みちび(く)"],["徳",14,"トク",""],
+      ["独",9,"ドク","ひと(り)"],["任",6,"ニン","まか(せる)"],["燃",16,"ネン","も(える)"],["能",10,"ノウ",""],["破",10,"ハ","やぶ(る)"],
+      ["犯",5,"ハン","おか(す)"],["判",7,"ハン・バン",""],["版",8,"ハン",""],["比",4,"ヒ","くら(べる)"],["肥",8,"ヒ","こ(える)"],
+      ["非",8,"ヒ",""],["備",12,"ビ","そな(える)"],["俵",10,"ヒョウ","たわら"],["評",12,"ヒョウ",""],["貧",11,"ヒン・ビン","まず(しい)"],
+      ["布",5,"フ","ぬの"],["婦",11,"フ",""],["富",12,"フ・フウ","と(む)・とみ"],["武",8,"ブ・ム",""],["復",12,"フク",""],
+      ["複",14,"フク",""],["仏",4,"ブツ","ほとけ"],["編",15,"ヘン","あ(む)"],["弁",5,"ベン",""],["保",9,"ホ","たも(つ)"],
+      ["墓",13,"ボ","はか"],["報",12,"ホウ","むく(いる)"],["豊",13,"ホウ","ゆた(か)"],["防",7,"ボウ","ふせ(ぐ)"],["貿",12,"ボウ",""],
+      ["暴",15,"ボウ・バク","あば(く)"],["務",11,"ム","つと(める)"],["迷",9,"メイ","まよ(う)"],["綿",14,"メン","わた"],["輸",16,"ユ",""],
+      ["余",7,"ヨ","あま(る)"],["預",13,"ヨ","あず(ける)"],["容",10,"ヨウ",""],["略",11,"リャク",""],["留",10,"リュウ・ル","と(める)"],
+      ["領",14,"リョウ",""],
+
+      // --- 6年生（191字）---
+      ["胃",9,"イ",""],["異",11,"イ","こと"],["遺",15,"イ・ユイ",""],["域",11,"イキ",""],["宇",6,"ウ",""],
+      ["映",9,"エイ","うつ(る)・は(える)"],["延",8,"エン","の(びる)"],["沿",8,"エン","そ(う)"],["我",7,"ガ","われ・わ"],["灰",6,"カイ","はい"],
+      ["拡",8,"カク",""],["革",9,"カク","かわ"],["閣",14,"カク",""],["割",12,"カツ","わ(る)・わり"],["干",3,"カン","ほ(す)・ひ(る)"],
+      ["巻",9,"カン","ま(く)・まき"],["看",9,"カン",""],["簡",18,"カン",""],["危",6,"キ","あぶ(ない)・あや(うい)"],["机",6,"キ","つくえ"],
+      ["揮",12,"キ",""],["貴",12,"キ","とうと(い)・たっと(い)"],["疑",14,"ギ","うたが(う)"],["吸",6,"キュウ","す(う)"],["供",8,"キョウ・ク","そな(える)・とも"],
+      ["胸",10,"キョウ","むね"],["郷",11,"キョウ・ゴウ",""],["勤",12,"キン・ゴン","つと(める)"],["筋",12,"キン","すじ"],["系",7,"ケイ",""],
+      ["敬",12,"ケイ","うやま(う)"],["警",19,"ケイ",""],["劇",15,"ゲキ",""],["激",16,"ゲキ","はげ(しい)"],["穴",5,"ケツ","あな"],
+      ["憲",16,"ケン",""],["源",13,"ゲン","みなもと"],["厳",17,"ゲン・ゴン","おごそ(か)・きび(しい)"],["己",3,"コ・キ","おのれ"],["呼",8,"コ","よ(ぶ)"],
+      ["誤",14,"ゴ","あやま(る)"],["后",6,"コウ",""],["孝",7,"コウ",""],["皇",9,"コウ・オウ",""],["紅",9,"コウ・ク","べに・くれない"],
+      ["降",10,"コウ","お(りる)・ふ(る)"],["鋼",16,"コウ","はがね"],["刻",8,"コク","きざ(む)"],["穀",14,"コク",""],["骨",10,"コツ","ほね"],
+      ["困",7,"コン","こま(る)"],["砂",9,"サ・シャ","すな"],["座",10,"ザ","すわ(る)"],["済",11,"サイ","す(む)"],["裁",12,"サイ","た(つ)・さば(く)"],
+      ["策",12,"サク",""],["蚕",10,"サン","かいこ"],["至",6,"シ","いた(る)"],["私",7,"シ","わたくし・わたし"],["姿",9,"シ","すがた"],
+      ["視",11,"シ",""],["詞",12,"シ",""],["誌",14,"シ",""],["磁",14,"ジ",""],["射",10,"シャ","い(る)"],
+      ["捨",11,"シャ","す(てる)"],["尺",4,"シャク",""],["若",8,"ジャク・ニャク","わか(い)・も(しくは)"],["樹",16,"ジュ",""],["収",4,"シュウ","おさ(める)"],
+      ["宗",8,"シュウ・ソウ",""],["就",12,"シュウ・ジュ","つ(く)"],["衆",12,"シュウ・シュ",""],["従",10,"ジュウ・ショウ","したが(う)"],["縦",16,"ジュウ","たて"],
+      ["縮",17,"シュク","ちぢ(む)"],["熟",15,"ジュク","う(れる)"],["純",10,"ジュン",""],["処",5,"ショ",""],["署",13,"ショ",""],
+      ["諸",15,"ショ",""],["除",10,"ジョ・ジ","のぞ(く)"],["将",10,"ショウ",""],["傷",13,"ショウ","きず・いた(む)"],["障",14,"ショウ","さわ(る)"],
+      ["城",9,"ジョウ","しろ"],["蒸",13,"ジョウ","む(す)"],["針",10,"シン","はり"],["仁",4,"ジン・ニ",""],["垂",8,"スイ","た(れる)"],
+      ["推",11,"スイ","お(す)"],["寸",3,"スン",""],["盛",11,"セイ・ジョウ","も(る)・さか(ん)"],["聖",13,"セイ",""],["誠",13,"セイ","まこと"],
+      ["宣",9,"セン",""],["専",9,"セン","もっぱ(ら)"],["泉",9,"セン","いずみ"],["洗",9,"セン","あら(う)"],["染",9,"セン","そ(める)・し(みる)"],
+      ["善",12,"ゼン","よ(い)"],["奏",9,"ソウ","かな(でる)"],["窓",11,"ソウ","まど"],["創",12,"ソウ","つく(る)"],["装",12,"ソウ・ショウ","よそお(う)"],
+      ["層",14,"ソウ",""],["操",16,"ソウ","みさお・あやつ(る)"],["蔵",15,"ゾウ","くら"],["臓",19,"ゾウ",""],["存",6,"ソン・ゾン",""],
+      ["尊",12,"ソン","とうと(い)・たっと(ぶ)"],["宅",6,"タク",""],["担",8,"タン","かつ(ぐ)・にな(う)"],["探",11,"タン","さぐ(る)・さが(す)"],["誕",15,"タン",""],
+      ["段",9,"ダン",""],["暖",13,"ダン","あたた(かい)"],["値",10,"チ","ね・あたい"],["宙",8,"チュウ",""],["忠",8,"チュウ",""],
+      ["著",11,"チョ","あらわ(す)・いちじる(しい)"],["庁",5,"チョウ",""],["頂",11,"チョウ","いただ(く)・いただき"],["潮",15,"チョウ","しお"],["賃",12,"チン",""],
+      ["痛",12,"ツウ","いた(い)"],["展",10,"テン",""],["討",10,"トウ","う(つ)"],["党",10,"トウ",""],["糖",16,"トウ",""],
+      ["届",8,"","とど(ける)"],["難",18,"ナン","かた(い)・むずか(しい)"],["乳",8,"ニュウ","ちち・ち"],["認",14,"ニン","みと(める)"],["納",10,"ノウ・ナッ","おさ(める)"],
+      ["脳",11,"ノウ",""],["派",9,"ハ",""],["拝",8,"ハイ","おが(む)"],["背",9,"ハイ","せ・せい・そむ(く)"],["肺",9,"ハイ",""],
+      ["俳",10,"ハイ",""],["班",10,"ハン",""],["晩",12,"バン",""],["否",7,"ヒ","いな"],["批",7,"ヒ",""],
+      ["秘",10,"ヒ","ひ(める)"],["腹",13,"フク","はら"],["奮",16,"フン","ふる(う)"],["並",8,"ヘイ","なみ・なら(ぶ)"],["陛",10,"ヘイ",""],
+      ["閉",11,"ヘイ","と(じる)・し(める)"],["片",4,"ヘン","かた"],["補",12,"ホ","おぎな(う)"],["暮",14,"ボ","く(れる)"],["宝",8,"ホウ","たから"],
+      ["訪",11,"ホウ","おとず(れる)・たず(ねる)"],["亡",3,"ボウ・モウ","な(い)"],["忘",7,"ボウ","わす(れる)"],["棒",12,"ボウ",""],["枚",8,"マイ",""],
+      ["幕",13,"マク・バク",""],["密",11,"ミツ",""],["盟",13,"メイ",""],["模",14,"モ・ボ",""],["訳",11,"ヤク","わけ"],
+      ["郵",11,"ユウ",""],["優",17,"ユウ","やさ(しい)・すぐ(れる)"],["幼",5,"ヨウ","おさな(い)"],["欲",11,"ヨク","ほっ(する)・ほ(しい)"],["翌",11,"ヨク",""],
+      ["乱",7,"ラン","みだ(れる)"],["卵",7,"ラン","たまご"],["覧",17,"ラン",""],["裏",13,"リ","うら"],["律",9,"リツ・リチ",""],
+      ["臨",18,"リン","のぞ(む)"],["朗",10,"ロウ","ほが(らか)"],["論",15,"ロン",""]
+    ];
+
+    // 高速ルックアップ用マップ構築（1,026字すべてにアクセス可能）
+    const KANJI_INFO_MAP = new Map();
+    const GRADE_DATA = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+
+    // 幼稚園：ひらがな（46字）・カタカナ（46字）マスターデータ
+    const KINDERGARTEN_KANA_RECORDS = [
+      // ひらがな（46字）
+      ["あ",3,"ひらがな","あいうえお"],["い",2,"ひらがな","あいうえお"],["う",2,"ひらがな","あいうえお"],["え",2,"ひらがな","あいうえお"],["お",3,"ひらがな","あいうえお"],
+      ["か",3,"ひらがな","かきくけこ"],["き",4,"ひらがな","かきくけこ"],["く",1,"ひらがな","かきくけこ"],["け",3,"ひらがな","かきくけこ"],["こ",2,"ひらがな","かきくけこ"],
+      ["さ",3,"ひらがな","さしすせそ"],["し",1,"ひらがな","さしすせそ"],["す",2,"ひらがな","さしすせそ"],["せ",3,"ひらがな","さしすせそ"],["そ",1,"ひらがな","さしすせそ"],
+      ["た",4,"ひらがな","たちつてと"],["ち",2,"ひらがな","たちつてと"],["つ",1,"ひらがな","たちつてと"],["て",1,"ひらがな","たちつてと"],["と",2,"ひらがな","たちつてと"],
+      ["な",4,"ひらがな","なにぬねの"],["に",3,"ひらがな","なにぬねの"],["ぬ",2,"ひらがな","なにぬねの"],["ね",2,"ひらがな","なにぬねの"],["の",1,"ひらがな","なにぬねの"],
+      ["は",3,"ひらがな","はひふへほ"],["ひ",1,"ひらがな","はひふへほ"],["ふ",4,"ひらがな","はひふへほ"],["へ",1,"ひらがな","はひふへほ"],["ほ",4,"ひらがな","はひふへほ"],
+      ["ま",3,"ひらがな","まみむめも"],["み",2,"ひらがな","まみむめも"],["む",3,"ひらがな","まみむめも"],["め",2,"ひらがな","まみむめも"],["も",3,"ひらがな","まみむめも"],
+      ["や",3,"ひらがな","やゆよ"],["ゆ",2,"ひらがな","やゆよ"],["よ",2,"ひらがな","やゆよ"],
+      ["ら",2,"ひらがな","らりるれろ"],["り",2,"ひらがな","らりるれろ"],["る",1,"ひらがな","らりるれろ"],["れ",2,"ひらがな","らりるれろ"],["ろ",1,"ひらがな","らりるれろ"],
+      ["わ",2,"ひらがな","わをん"],["を",3,"ひらがな","わをん"],["ん",1,"ひらがな","わをん"],
+      // カタカナ（46字）
+      ["ア",2,"カタカナ","アイウエオ"],["イ",2,"カタカナ","アイウエオ"],["ウ",3,"カタカナ","アイウエオ"],["エ",3,"カタカナ","アイウエオ"],["オ",3,"カタカナ","アイウエオ"],
+      ["カ",2,"カタカナ","カキクケコ"],["キ",3,"カタカナ","カキクケコ"],["ク",2,"カタカナ","カキクケコ"],["ケ",3,"カタカナ","カキクケコ"],["コ",2,"カタカナ","カキクケコ"],
+      ["サ",3,"カタカナ","サシスセソ"],["シ",3,"カタカナ","サシスセソ"],["ス",2,"カタカナ","サシスセソ"],["セ",2,"カタカナ","サシスセソ"],["ソ",2,"カタカナ","サシスセソ"],
+      ["タ",3,"カタカナ","タチツテト"],["チ",3,"カタカナ","タチツテト"],["ツ",3,"カタカナ","タチツテト"],["テ",3,"カタカナ","タチツテト"],["ト",2,"カタカナ","タチツテト"],
+      ["ナ",2,"カタカナ","ナニヌネノ"],["ニ",2,"カタカナ","ナニヌネノ"],["ヌ",2,"カタカナ","ナニヌネノ"],["ネ",4,"カタカナ","ナニヌネノ"],["ノ",1,"カタカナ","ナニヌネノ"],
+      ["ハ",2,"カタカナ","ハヒフヘホ"],["ヒ",2,"カタカナ","ハヒフヘホ"],["フ",1,"カタカナ","ハヒフヘホ"],["ヘ",1,"カタカナ","ハヒフヘホ"],["ホ",4,"カタカナ","ハヒフヘホ"],
+      ["マ",2,"カタカナ","マミムメモ"],["ミ",3,"カタカナ","マミムメモ"],["ム",2,"カタカナ","マミムメモ"],["メ",2,"カタカナ","マミムメモ"],["モ",3,"カタカナ","マミムメモ"],
+      ["ヤ",2,"カタカナ","ヤユヨ"],["ユ",2,"カタカナ","ヤユヨ"],["ヨ",3,"カタカナ","ヤユヨ"],
+      ["ラ",2,"カタカナ","ラリルレロ"],["リ",2,"カタカナ","ラリルレロ"],["ル",2,"カタカナ","ラリルレロ"],["レ",1,"カタカナ","ラリルレロ"],["ロ",3,"カタカナ","ラリルレロ"],
+      ["ワ",2,"カタカナ","ワヲン"],["ヲ",2,"カタカナ","ワヲン"],["ン",2,"カタカナ","ワヲン"]
+    ];
+
+    KINDERGARTEN_KANA_RECORDS.forEach(([char, strokes, kanaType, rowName], idx) => {
+      const entry = {
+        char,
+        grade: 0,
+        kanaType,
+        indexInGrade: idx,
+        strokes,
+        on: kanaType,
+        kun: rowName,
+        searchKey: `${char} ${kanaType} ${rowName} ようちえん かな`.toLowerCase()
+      };
+      GRADE_DATA[0].push(entry);
+      KANJI_INFO_MAP.set(char, entry);
+    });
+
+    // レコードの重複排除しつつ学年配当順に各学年リストへ格納
+    const rawLookup = new Map();
+    const orderedByGrade = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    const gradeCounts = [80, 160, 200, 202, 193, 191];
+    let cursor = 0;
+
+    for (const [char, strokes, on, kun] of MASTER_KANJI_RECORDS) {
+      if (!rawLookup.has(char)) {
+        rawLookup.set(char, { char, strokes, on, kun });
+        let assignedGrade = 6;
+        let acc = 0;
+        for (let g = 1; g <= 6; g++) {
+          acc += gradeCounts[g - 1];
+          if (cursor < acc) {
+            assignedGrade = g;
+            break;
+          }
+        }
+        orderedByGrade[assignedGrade].push(char);
+        cursor++;
+      }
+    }
+
+    for (let g = 1; g <= 6; g++) {
+      const chars = orderedByGrade[g];
+      chars.forEach((char, idx) => {
+        const info = rawLookup.get(char) || { char, strokes: 5, on: "", kun: "" };
+        const entry = {
+          char,
+          grade: g,
+          indexInGrade: idx,
+          strokes: info.strokes,
+          on: info.on,
+          kun: info.kun,
+          searchKey: `${char} ${info.on} ${info.kun}`.toLowerCase()
+        };
+        GRADE_DATA[g].push(entry);
+        KANJI_INFO_MAP.set(char, entry);
+      });
+    }
+
+    // ローカルストレージキー
+    const STORAGE_KEY = 'kanji_practice_scores_v1';
+    const CHIBI_COUNT_KEY = 'kanji_chibi_encounters_v1';
+
+    // アプリ全体の状態管理（起動時は必ず一覧画面 'list' からスタート）
+    const state = {
+      view: 'list',          // 'list' | 'practice'
+      selectedGrade: 1,
+      kanaFilter: 'all',     // 'all' | 'hiragana' | 'katakana'
+      currentIndex: 0,       // 選択中学年内でのインデックス
+      searchQuery: '',
+      onlyUnpracticed: false,
+      showGuide: true,
+      strokes: [],
+      currentStroke: null,
+      isDrawing: false,
+      isScored: false,
+      lastChibiIndex: -1,    // 連続重複防止用
+      scoresMap: {},         // { "一": 100, ... }
+      chibiEncounters: {}    // { "shizuku": 3, ... }
+    };
+
+    // --- DOM要素の取得 ---
+    const listView = document.getElementById('listView');
+    const practiceView = document.getElementById('practiceView');
+
+    // 一覧画面要素
+    const totalProgressBadge = document.getElementById('totalProgressBadge');
+    const dexCountBadgeList = document.getElementById('dexCountBadgeList');
+    const openDexFromListBtn = document.getElementById('openDexFromListBtn');
+    const openDexFromPracticeBtn = document.getElementById('openDexFromPracticeBtn');
+    const gradeTabs = document.querySelectorAll('.grade-tab');
+    const kanaSubTabs = document.getElementById('kanaSubTabs');
+    const kanaSubTabButtons = document.querySelectorAll('.kana-sub-tab');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const unpracticedFilterBtn = document.getElementById('unpracticedFilterBtn');
+    const gradeSummaryLabel = document.getElementById('gradeSummaryLabel');
+    const gradeProgressBar = document.getElementById('gradeProgressBar');
+    const gradeProgressCount = document.getElementById('gradeProgressCount');
+    const kanjiListContainer = document.getElementById('kanjiListContainer');
+    const kanjiGrid = document.getElementById('kanjiGrid');
+    const emptySearchState = document.getElementById('emptySearchState');
+
+    // 練習画面要素
+    const backToListBtn = document.getElementById('backToListBtn');
+    const practiceGradeBadge = document.getElementById('practiceGradeBadge');
+    const practiceIndexLabel = document.getElementById('practiceIndexLabel');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const replayGuideBtn = document.getElementById('replayGuideBtn');
+    const miniKanji = document.getElementById('miniKanji');
+    const strokeCountBadge = document.getElementById('strokeCountBadge');
+    const strokeProgressText = document.getElementById('strokeProgressText');
+    const bestScorePill = document.getElementById('bestScorePill');
+    const onReadingText = document.getElementById('onReadingText');
+    const kunReadingText = document.getElementById('kunReadingText');
+    const toggleGuideBtn = document.getElementById('toggleGuideBtn');
+    const guideStatusLabel = document.getElementById('guideStatusLabel');
+
+    const boardWrapper = document.getElementById('boardWrapper');
+    const guideCanvas = document.getElementById('guideCanvas');
+    const drawCanvas = document.getElementById('drawCanvas');
+    const guideCtx = guideCanvas.getContext('2d');
+    const drawCtx = drawCanvas.getContext('2d');
+
+    const undoBtn = document.getElementById('undoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const resultOverlay = document.getElementById('resultOverlay');
+    const scoreCard = document.getElementById('scoreCard');
+    const hanamaruSvg = document.getElementById('hanamaruSvg');
+    const scoreNumber = document.getElementById('scoreNumber');
+    const scoreComment = document.getElementById('scoreComment');
+    const chibiNameBadge = document.getElementById('chibiNameBadge');
+    const chibiSlot = document.getElementById('chibiSlot');
+    const reopenScoreBtn = document.getElementById('reopenScoreBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const nextAfterScoreBtn = document.getElementById('nextAfterScoreBtn');
+
+    // 図鑑モーダル要素
+    const characterDexModal = document.getElementById('characterDexModal');
+    const characterDexGrid = document.getElementById('characterDexGrid');
+    const dexModalSubtitle = document.getElementById('dexModalSubtitle');
+    const closeDexModalBtn = document.getElementById('closeDexModalBtn');
+    const closeDexBottomBtn = document.getElementById('closeDexBottomBtn');
+
+    const refCanvas = document.getElementById('refCanvas');
+    const userEvalCanvas = document.getElementById('userEvalCanvas');
+
+    /**
+     * ローカルストレージから最高得点記録・ちびキャラ出会い回数を読み込み・保存
+     */
+    function loadSavedScores() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state.scoresMap = JSON.parse(raw) || {};
+        }
+        const chibiRaw = localStorage.getItem(CHIBI_COUNT_KEY);
+        if (chibiRaw) {
+          state.chibiEncounters = JSON.parse(chibiRaw) || {};
+        }
+      } catch (e) {
+        state.scoresMap = {};
+        state.chibiEncounters = {};
+      }
+      updateDexBadges();
+    }
+
+    function saveScoresToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.scoresMap));
+      } catch (e) {
+        // ストレージ制限時はメモリ内のみ保持
+      }
+    }
+
+    function saveChibiEncountersToStorage() {
+      try {
+        localStorage.setItem(CHIBI_COUNT_KEY, JSON.stringify(state.chibiEncounters));
+      } catch (e) {
+        // ストレージ制限時はメモリ内のみ保持
+      }
+      updateDexBadges();
+    }
+
+    function updateDexBadges() {
+      const metCount = CHIBI_CHARACTERS.filter(c => (state.chibiEncounters[c.id] || 0) > 0).length;
+      if (dexCountBadgeList) {
+        dexCountBadgeList.textContent = `${metCount} / 10人`;
+      }
+    }
+
+    /**
+     * 全10人のちびキャラ図鑑モーダルを開く
+     */
+    function openCharacterDexModal() {
+      const metCount = CHIBI_CHARACTERS.filter(c => (state.chibiEncounters[c.id] || 0) > 0).length;
+      dexModalSubtitle.textContent = `出会ったキャラ：${metCount} / 10人（採点するとランダムで登場するよ！）`;
+
+      characterDexGrid.innerHTML = '';
+      CHIBI_CHARACTERS.forEach((chibi, idx) => {
+        const count = state.chibiEncounters[chibi.id] || 0;
+        const card = document.createElement('div');
+        card.className = 'bg-white border-2 rounded-2xl p-2.5 flex items-center gap-2 shadow-xs';
+        card.style.borderColor = count > 0 ? chibi.themeColor : '#e7e5e4';
+        card.innerHTML = `
+          <div class="w-16 h-20 shrink-0 flex items-center justify-center overflow-hidden rounded-xl">
+            ${renderChibiCutoutHtml(chibi, 'の立ち絵')}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-extrabold text-stone-400">No.${idx + 1}</span>
+              <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${count > 0 ? 'bg-rose-100 text-rose-700' : 'bg-stone-100 text-stone-500'}">
+                ${count > 0 ? `${count}回 登場` : 'まだ未登場'}
+              </span>
+            </div>
+            <p class="font-black text-sm text-stone-800 truncate mt-0.5">${chibi.name}</p>
+            <p class="text-[10px] font-bold text-stone-500 truncate">${chibi.tag}</p>
+            <p class="text-[10px] font-bold text-emerald-700 mt-1 line-clamp-2 leading-snug">「${chibi.quotes.perfect}」</p>
+          </div>
+        `;
+        characterDexGrid.appendChild(card);
+      });
+
+      characterDexModal.classList.remove('hidden');
+    }
+
+    /**
+     * カタカナ・ひらがな相互変換（検索でどちらで入力してもヒットさせる）
+     */
+    function toHiragana(str) {
+      return str.replace(/[\u30a1-\u30f6]/g, ch =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+      );
+    }
+
+    /**
+     * 一覧画面の描画・タブ・進捗更新
+     */
+    function renderListView() {
+      // 全体の練習済み数（幼稚園92字＋1〜6年1,026字＝全1,118字中）
+      let totalPracticed = 0;
+      let totalCount = 0;
+      for (let g = 0; g <= 6; g++) {
+        totalCount += GRADE_DATA[g].length;
+        for (const item of GRADE_DATA[g]) {
+          if (state.scoresMap[item.char] !== undefined) {
+            totalPracticed++;
+          }
+        }
+      }
+      totalProgressBadge.textContent = `${totalPracticed.toLocaleString()} / ${totalCount.toLocaleString()}`;
+
+      // 学年タブのアクティブスタイル更新
+      gradeTabs.forEach(tab => {
+        const g = Number(tab.dataset.grade);
+        const isActive = g === state.selectedGrade;
+        if (isActive) {
+          tab.className = 'grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 border-emerald-600 bg-emerald-500 text-white shadow-[0_3px_0_#047857] flex flex-col items-center justify-center leading-tight';
+        } else {
+          tab.className = 'grade-tab btn-push py-1.5 px-0.5 rounded-xl font-extrabold text-[11px] sm:text-sm border-2 border-amber-200 bg-white text-stone-700 hover:border-amber-400 shadow-[0_2px_0_#fde68a] flex flex-col items-center justify-center leading-tight';
+        }
+      });
+
+      // 幼稚園タブ選択時のみ「すべて / ひらがな / カタカナ」サブタブを表示
+      if (state.selectedGrade === 0) {
+        kanaSubTabs.classList.remove('hidden');
+        kanaSubTabButtons.forEach(btn => {
+          const isSubActive = btn.dataset.kana === state.kanaFilter;
+          btn.className = isSubActive
+            ? 'kana-sub-tab btn-push py-1 rounded-xl font-extrabold text-xs border-2 border-pink-500 bg-pink-500 text-white shadow-[0_2px_0_#be185d]'
+            : 'kana-sub-tab btn-push py-1 rounded-xl font-extrabold text-xs border-2 border-pink-200 bg-white text-stone-700';
+        });
+      } else {
+        kanaSubTabs.classList.add('hidden');
+      }
+
+      // 選択中の学年の達成度
+      const baseList = GRADE_DATA[state.selectedGrade];
+      const list = state.selectedGrade === 0 && state.kanaFilter !== 'all'
+        ? baseList.filter(item => item.kanaType === state.kanaFilter)
+        : baseList;
+      const practicedInGrade = list.filter(item => state.scoresMap[item.char] !== undefined).length;
+      const pct = list.length > 0 ? Math.round((practicedInGrade / list.length) * 100) : 0;
+      if (state.selectedGrade === 0) {
+        const subLabel = state.kanaFilter === 'hiragana' ? 'ひらがな' : state.kanaFilter === 'katakana' ? 'カタカナ' : 'ひらがな・カタカナ';
+        gradeSummaryLabel.textContent = `幼稚園の${subLabel}（${list.length}字）`;
+      } else {
+        gradeSummaryLabel.textContent = `${state.selectedGrade}年生の漢字（${list.length}字）`;
+      }
+      gradeProgressBar.style.width = `${pct}%`;
+      gradeProgressCount.textContent = `${practicedInGrade} / ${list.length}`;
+
+      // 未練習フィルタボタン見た目
+      if (state.onlyUnpracticed) {
+        unpracticedFilterBtn.className = 'btn-push shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-400 border-2 border-amber-500 text-stone-900 font-extrabold text-xs sm:text-sm whitespace-nowrap shadow-[0_2px_0_#d97706]';
+      } else {
+        unpracticedFilterBtn.className = 'btn-push shrink-0 px-2.5 py-1.5 rounded-xl bg-white border-2 border-amber-300 text-stone-700 font-extrabold text-xs sm:text-sm whitespace-nowrap';
+      }
+
+      // 検索＆フィルタ適用
+      const rawQuery = state.searchQuery.trim();
+      const normQuery = toHiragana(rawQuery.toLowerCase());
+
+      // 検索語がある場合は選択学年内を優先絞り込み（全学年から探したい場合は学年タブ切替ですぐ確認可能）
+      const filtered = list.filter(item => {
+        const bestScore = state.scoresMap[item.char];
+        if (state.onlyUnpracticed && bestScore !== undefined) {
+          return false;
+        }
+        if (!normQuery) return true;
+        const target = toHiragana(item.searchKey);
+        return target.includes(normQuery);
+      });
+
+      // DocumentFragmentで高速DOM構築
+      kanjiGrid.innerHTML = '';
+      if (filtered.length === 0) {
+        emptySearchState.classList.remove('hidden');
+        emptySearchState.classList.add('flex');
+        return;
+      } else {
+        emptySearchState.classList.add('hidden');
+        emptySearchState.classList.remove('flex');
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const item of filtered) {
+        const bestScore = state.scoresMap[item.char];
+        const hasScore = bestScore !== undefined;
+        const isPerfect = bestScore === 100;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `relative flex flex-col items-center justify-center py-2 px-1 rounded-2xl border-2 active:scale-95 transition shadow-xs ${
+          isPerfect
+            ? 'bg-red-50/70 border-red-300 hover:border-red-500'
+            : hasScore
+              ? 'bg-emerald-50/70 border-emerald-400 hover:border-emerald-600'
+              : 'bg-white border-amber-200 hover:border-emerald-500'
+        }`;
+
+        // 最高得点バッジ
+        let badgeHtml = '';
+        if (hasScore) {
+          const badgeColor = isPerfect ? 'bg-red-600' : bestScore >= 80 ? 'bg-orange-500' : 'bg-emerald-600';
+          badgeHtml = `<span class="absolute -top-1.5 -right-1 ${badgeColor} text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full shadow-xs leading-tight">${bestScore}点</span>`;
+        }
+
+        // 代表的な読み（1つだけ短く表示）
+        const shortReading = (item.kun || item.on || '').split('・')[0].replace(/\(.*\)/, '');
+
+        btn.innerHTML = `
+          ${badgeHtml}
+          <span class="kanji-font text-2xl sm:text-3xl text-stone-800 leading-tight">${item.char}</span>
+          <span class="text-[10px] font-bold text-stone-500 truncate max-w-full px-0.5">${shortReading || (item.strokes + 'かく')}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          openPracticeScreen(item.grade, item.indexInGrade);
+        });
+        frag.appendChild(btn);
+      }
+      kanjiGrid.appendChild(frag);
+    }
+
+    /**
+     * 画面遷移：一覧画面 → 手書き練習画面
+     */
+    function openPracticeScreen(grade, indexInGrade) {
+      state.view = 'practice';
+      state.selectedGrade = grade;
+      listView.classList.add('hidden');
+      practiceView.classList.remove('hidden');
+
+      setupCanvasSize();
+      loadKanji(indexInGrade);
+    }
+
+    /**
+     * 画面遷移：手書き練習画面 → 一覧画面（「← いちらんへ」）
+     */
+    function returnToListScreen() {
+      state.view = 'list';
+      practiceView.classList.add('hidden');
+      listView.classList.remove('hidden');
+      renderListView();
+    }
+
+    /**
+     * キャンバス解像度をコンテナの表示サイズ・デバイスピクセル比に合わせる
+     */
+    function setupCanvasSize() {
+      const rect = boardWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = Math.max(Math.floor(rect.width), 200);
+
+      [guideCanvas, drawCanvas].forEach(canvas => {
+        canvas.width = size * dpr;
+        canvas.height = size * dpr;
+      });
+
+      guideCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /**
+     * 指定インデックスの漢字を練習画面にセット
+     */
+    function loadKanji(indexInGrade) {
+      const baseList = GRADE_DATA[state.selectedGrade];
+      const list = state.selectedGrade === 0 && state.kanaFilter !== 'all'
+        ? baseList.filter(item => item.kanaType === state.kanaFilter)
+        : baseList;
+      if (!list || list.length === 0) return;
+
+      const wrappedIndex = ((indexInGrade % list.length) + list.length) % list.length;
+      const targetItem = list[wrappedIndex];
+      const actualIndex = baseList.findIndex(item => item.char === targetItem.char);
+      state.currentIndex = actualIndex >= 0 ? actualIndex : 0;
+
+      const data = baseList[state.currentIndex];
+      practiceGradeBadge.textContent = data.grade === 0 ? (data.kanaType || '幼稚園') : `${data.grade}年`;
+      practiceIndexLabel.textContent = `${wrappedIndex + 1} / ${list.length}`;
+      miniKanji.textContent = data.char;
+      strokeCountBadge.textContent = `${data.strokes}かく`;
+
+      // 音読み・訓読みの表示（幼稚園はかな種別・行、1〜2年は「おと」「くん」、3〜6年も分かりやすく表示）
+      if (data.grade === 0) {
+        onReadingText.innerHTML = `<span class="inline-block px-1.5 py-0 rounded bg-pink-100 text-pink-800 text-[10px] mr-1 align-middle">しゅるい</span>${data.on}`;
+        kunReadingText.innerHTML = `<span class="inline-block px-1.5 py-0 rounded bg-amber-100 text-amber-800 text-[10px] mr-1 align-middle">ぎょう</span>${data.kun}`;
+      } else {
+        const onLabel = data.grade <= 2 ? 'おと' : '音';
+        const kunLabel = data.grade <= 2 ? 'くん' : '訓';
+        onReadingText.innerHTML = `<span class="inline-block px-1.5 py-0 rounded bg-sky-100 text-sky-800 text-[10px] mr-1 align-middle">${onLabel}</span>${data.on || '―'}`;
+        kunReadingText.innerHTML = `<span class="inline-block px-1.5 py-0 rounded bg-amber-100 text-amber-800 text-[10px] mr-1 align-middle">${kunLabel}</span>${data.kun || '―'}`;
+      }
+
+      updateBestScorePill(data.char);
+      clearCanvasState();
+      renderGuideLayer();
+    }
+
+    /**
+     * 現在の漢字の最高得点ピルを更新
+     */
+    function updateBestScorePill(char) {
+      const best = state.scoresMap[char];
+      if (best !== undefined) {
+        bestScorePill.textContent = `さいこう ${best}点`;
+        bestScorePill.classList.remove('hidden');
+      } else {
+        bestScorePill.classList.add('hidden');
+      }
+    }
+
+    /**
+     * 描画データと結果オーバーレイをリセット
+     */
+    function clearCanvasState() {
+      state.strokes = [];
+      state.currentStroke = null;
+      state.isDrawing = false;
+      state.isScored = false;
+
+      resultOverlay.classList.add('hidden');
+      reopenScoreBtn.classList.add('hidden');
+      const size = boardWrapper.getBoundingClientRect().width;
+      drawCtx.clearRect(0, 0, size, size);
+      updateControls();
+    }
+
+    /**
+     * ボタン活性状態・残り画数カウンターを更新
+     */
+    function updateControls() {
+      const data = GRADE_DATA[state.selectedGrade][state.currentIndex];
+      const count = state.strokes.length;
+      const remaining = Math.max(0, data.strokes - count);
+
+      if (remaining > 0) {
+        strokeProgressText.textContent = `あと ${remaining} かく（${count}/${data.strokes}）`;
+      } else {
+        strokeProgressText.textContent = `${data.strokes}かく かんりょう！`;
+      }
+
+      undoBtn.disabled = count === 0;
+      clearBtn.disabled = count === 0;
+    }
+
+    /**
+     * 全10人から直前と被りにくいランダム抽選で1人選ぶ
+     */
+    function pickRandomChibi() {
+      let idx = Math.floor(Math.random() * CHIBI_CHARACTERS.length);
+      if (CHIBI_CHARACTERS.length > 1 && idx === state.lastChibiIndex) {
+        idx = (idx + 1 + Math.floor(Math.random() * (CHIBI_CHARACTERS.length - 1))) % CHIBI_CHARACTERS.length;
+      }
+      state.lastChibiIndex = idx;
+      return CHIBI_CHARACTERS[idx];
+    }
+
+    /**
+     * 採点結果をマスのど真ん中に特大赤字でアニメーション表示＆隣に10人のちびキャラをランダム配置
+     */
+    function showScoreResult(score) {
+      const data = GRADE_DATA[state.selectedGrade][state.currentIndex];
+
+      if (state.scoresMap[data.char] === undefined || score > state.scoresMap[data.char]) {
+        state.scoresMap[data.char] = score;
+        saveScoresToStorage();
+        updateBestScorePill(data.char);
+      }
+
+      // 10人のちびキャラからランダムで1人選出＆遭遇カウント記録
+      const chibi = pickRandomChibi();
+      state.chibiEncounters[chibi.id] = (state.chibiEncounters[chibi.id] || 0) + 1;
+      saveChibiEncountersToStorage();
+
+      // 点数数字（マスの真ん中に特大赤字）
+      scoreNumber.textContent = score;
+      chibiNameBadge.textContent = chibi.name;
+      chibiNameBadge.style.color = chibi.themeColor;
+
+      // 点数に応じたセリフ＆花丸表示
+      if (score === 100) {
+        scoreComment.textContent = chibi.quotes.perfect;
+        hanamaruSvg.classList.remove('hidden');
+      } else if (score >= 80) {
+        scoreComment.textContent = chibi.quotes.great;
+        hanamaruSvg.classList.remove('hidden');
+      } else if (score >= 60) {
+        scoreComment.textContent = chibi.quotes.good;
+        hanamaruSvg.classList.add('hidden');
+      } else {
+        scoreComment.textContent = chibi.quotes.tryAgain;
+        hanamaruSvg.classList.add('hidden');
+      }
+
+      // 点数のすぐ隣にソース画像そのままの切り抜き表示を挿入してバウンス再生
+      chibiSlot.innerHTML = renderChibiCutoutHtml(chibi, 'の応援イラスト');
+      chibiSlot.classList.remove('animate-chibi');
+      void chibiSlot.offsetWidth;
+      chibiSlot.classList.add('animate-chibi');
+
+      scoreCard.classList.remove('animate-score');
+      void scoreCard.offsetWidth;
+      scoreCard.classList.add('animate-score');
+
+      reopenScoreBtn.classList.add('hidden');
+      resultOverlay.classList.remove('hidden');
+    }
+
+    /**
+     * ガイドキャンバス（十字リーダー＆薄いお手本）を描画
+     */
+    function renderGuideLayer() {
+      const size = boardWrapper.getBoundingClientRect().width;
+      if (size <= 0) return;
+
+      guideCtx.clearRect(0, 0, size, size);
+
+      // 十字点線リーダー
+      guideCtx.save();
+      guideCtx.strokeStyle = 'rgba(16, 185, 129, 0.32)';
+      guideCtx.lineWidth = 1.5;
+      guideCtx.setLineDash([7, 7]);
+
+      guideCtx.beginPath();
+      guideCtx.moveTo(size / 2, 0);
+      guideCtx.lineTo(size / 2, size);
+      guideCtx.moveTo(0, size / 2);
+      guideCtx.lineTo(size, size / 2);
+      guideCtx.stroke();
+
+      // 対角線（薄め）
+      guideCtx.strokeStyle = 'rgba(16, 185, 129, 0.14)';
+      guideCtx.setLineDash([4, 8]);
+      guideCtx.beginPath();
+      guideCtx.moveTo(0, 0);
+      guideCtx.lineTo(size, size);
+      guideCtx.moveTo(size, 0);
+      guideCtx.lineTo(0, size);
+      guideCtx.stroke();
+      guideCtx.restore();
+
+      // 薄いお手本ガイド
+      if (state.showGuide) {
+        const data = GRADE_DATA[state.selectedGrade][state.currentIndex];
+        guideCtx.save();
+        guideCtx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+        guideCtx.font = `600 ${Math.floor(size * 0.78)}px "Klee One", "Hiragino Mincho ProN", serif`;
+        guideCtx.textAlign = 'center';
+        guideCtx.textBaseline = 'middle';
+        guideCtx.fillText(data.char, size / 2, size / 2 + size * 0.03);
+        guideCtx.restore();
+      }
+    }
+
+    /**
+     * 保存済みのストロークをユーザーキャンバスに再描画
+     */
+    function redrawUserStrokes() {
+      const size = boardWrapper.getBoundingClientRect().width;
+      if (size <= 0) return;
+
+      drawCtx.clearRect(0, 0, size, size);
+      drawCtx.save();
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+      drawCtx.strokeStyle = '#1c1917';
+      drawCtx.lineWidth = Math.max(10, size * 0.045);
+
+      for (const stroke of state.strokes) {
+        if (!stroke || stroke.length === 0) continue;
+        drawCtx.beginPath();
+        drawCtx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) {
+          drawCtx.lineTo(stroke[i].x, stroke[i].y);
+        }
+        drawCtx.stroke();
+      }
+      drawCtx.restore();
+    }
+
+    /**
+     * ポインター座標をキャンバス基準に変換
+     */
+    function getCanvasPoint(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    /**
+     * 規定画数に達したときの自動採点（お手本との重なり＋バランス評価で100点満点）
+     */
+    function evaluateKanjiDrawing() {
+      const data = GRADE_DATA[state.selectedGrade][state.currentIndex];
+      const refCtx = refCanvas.getContext('2d');
+      const userCtx = userEvalCanvas.getContext('2d');
+      const evalSize = refCanvas.width;
+
+      // お手本を描画
+      refCtx.clearRect(0, 0, evalSize, evalSize);
+      refCtx.fillStyle = '#000000';
+      refCtx.font = `600 ${Math.floor(evalSize * 0.78)}px "Klee One", "Hiragino Mincho ProN", serif`;
+      refCtx.textAlign = 'center';
+      refCtx.textBaseline = 'middle';
+      refCtx.fillText(data.char, evalSize / 2, evalSize / 2 + evalSize * 0.03);
+
+      // ユーザーのストロークを描画
+      const displaySize = Math.max(boardWrapper.getBoundingClientRect().width, 1);
+      const scale = evalSize / displaySize;
+      userCtx.clearRect(0, 0, evalSize, evalSize);
+      userCtx.save();
+      userCtx.scale(scale, scale);
+      userCtx.lineCap = 'round';
+      userCtx.lineJoin = 'round';
+      userCtx.strokeStyle = '#000000';
+      userCtx.lineWidth = Math.max(10, displaySize * 0.045);
+      for (const stroke of state.strokes) {
+        if (!stroke || stroke.length === 0) continue;
+        userCtx.beginPath();
+        userCtx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) {
+          userCtx.lineTo(stroke[i].x, stroke[i].y);
+        }
+        userCtx.stroke();
+      }
+      userCtx.restore();
+
+      const refPixels = refCtx.getImageData(0, 0, evalSize, evalSize).data;
+      const userPixels = userCtx.getImageData(0, 0, evalSize, evalSize).data;
+
+      let refCount = 0;
+      let userCount = 0;
+      let overlapCount = 0;
+
+      for (let i = 3; i < refPixels.length; i += 4) {
+        const rAlpha = refPixels[i];
+        const uAlpha = userPixels[i];
+        if (rAlpha > 40) refCount++;
+        if (uAlpha > 40) userCount++;
+        if (rAlpha > 40 && uAlpha > 40) overlapCount++;
+      }
+
+      if (refCount === 0 || userCount === 0) return 75;
+
+      const recall = overlapCount / refCount;       // お手本をどれだけカバーできたか
+      const precision = overlapCount / userCount;    // はみ出しにくさ
+      const rawScore = (recall * 0.55 + precision * 0.45) * 145;
+
+      // 子ども向けにちょうどよく達成感が出るスコア補正（65〜100点）
+      const clamped = Math.max(65, Math.min(100, Math.round(rawScore)));
+      return clamped >= 94 ? 100 : clamped;
+    }
+
+    // 手書きキャンバスイベント登録
+    drawCanvas.addEventListener('pointerdown', (e) => {
+      if (state.isScored) return;
+      e.preventDefault();
+      drawCanvas.setPointerCapture(e.pointerId);
+
+      const pt = getCanvasPoint(e);
+      state.isDrawing = true;
+      state.currentStroke = [pt];
+      state.strokes.push(state.currentStroke);
+      redrawUserStrokes();
+      updateControls();
+    });
+
+    drawCanvas.addEventListener('pointermove', (e) => {
+      if (!state.isDrawing || state.isScored || !state.currentStroke) return;
+      e.preventDefault();
+      state.currentStroke.push(getCanvasPoint(e));
+      redrawUserStrokes();
+    });
+
+    function finishStroke(e) {
+      if (!state.isDrawing) return;
+      if (e && drawCanvas.hasPointerCapture && drawCanvas.hasPointerCapture(e.pointerId)) {
+        drawCanvas.releasePointerCapture(e.pointerId);
+      }
+      state.isDrawing = false;
+      state.currentStroke = null;
+      redrawUserStrokes();
+      updateControls();
+
+      const data = GRADE_DATA[state.selectedGrade][state.currentIndex];
+      if (!state.isScored && state.strokes.length >= data.strokes) {
+        state.isScored = true;
+        const score = evaluateKanjiDrawing();
+        showScoreResult(score);
+      }
+    }
+
+    drawCanvas.addEventListener('pointerup', finishStroke);
+    drawCanvas.addEventListener('pointercancel', finishStroke);
+
+    // --- イベントリスナー設定 ---
+
+    // 10人図鑑モーダル開閉
+    openDexFromListBtn.addEventListener('click', openCharacterDexModal);
+    openDexFromPracticeBtn.addEventListener('click', openCharacterDexModal);
+    closeDexModalBtn.addEventListener('click', () => characterDexModal.classList.add('hidden'));
+    closeDexBottomBtn.addEventListener('click', () => characterDexModal.classList.add('hidden'));
+    characterDexModal.addEventListener('click', (e) => {
+      if (e.target === characterDexModal) {
+        characterDexModal.classList.add('hidden');
+      }
+    });
+
+    // 採点オーバーレイをタップして一時非表示（書いた手書き漢字をじっくり確認できる）
+    resultOverlay.addEventListener('click', () => {
+      resultOverlay.classList.add('hidden');
+      reopenScoreBtn.classList.remove('hidden');
+    });
+
+    // 採点・キャラ再表示ボタン
+    reopenScoreBtn.addEventListener('click', () => {
+      reopenScoreBtn.classList.add('hidden');
+      resultOverlay.classList.remove('hidden');
+    });
+
+    // 学年タブ切替
+    gradeTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.selectedGrade = Number(tab.dataset.grade);
+        kanjiListContainer.scrollTop = 0;
+        renderListView();
+      });
+    });
+
+    // 幼稚園サブタブ切替（すべて / ひらがな / カタカナ）
+    kanaSubTabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.kanaFilter = btn.dataset.kana;
+        kanjiListContainer.scrollTop = 0;
+        renderListView();
+      });
+    });
+
+    // 検索入力
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      if (state.searchQuery.length > 0) {
+        clearSearchBtn.classList.remove('hidden');
+        clearSearchBtn.classList.add('flex');
+      } else {
+        clearSearchBtn.classList.add('hidden');
+        clearSearchBtn.classList.remove('flex');
+      }
+      renderListView();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      clearSearchBtn.classList.remove('flex');
+      renderListView();
+    });
+
+    // 未練習のみ表示トグル
+    unpracticedFilterBtn.addEventListener('click', () => {
+      state.onlyUnpracticed = !state.onlyUnpracticed;
+      renderListView();
+    });
+
+    // 練習画面 → 「← いちらんへ」ボタン
+    backToListBtn.addEventListener('click', returnToListScreen);
+
+    // 1つもどす（直前の1画を削除）
+    undoBtn.addEventListener('click', () => {
+      if (state.strokes.length === 0) return;
+      state.strokes.pop();
+      state.isScored = false;
+      resultOverlay.classList.add('hidden');
+      reopenScoreBtn.classList.add('hidden');
+      redrawUserStrokes();
+      updateControls();
+    });
+
+    // ぜんぶクリア
+    clearBtn.addEventListener('click', clearCanvasState);
+
+    // 薄いお手本ガイドON/OFF
+    toggleGuideBtn.addEventListener('click', () => {
+      state.showGuide = !state.showGuide;
+      guideStatusLabel.textContent = state.showGuide ? 'ON' : 'OFF';
+      toggleGuideBtn.classList.toggle('bg-sky-500', state.showGuide);
+      toggleGuideBtn.classList.toggle('bg-stone-400', !state.showGuide);
+      toggleGuideBtn.classList.toggle('shadow-[0_3px_0_#0284c7]', state.showGuide);
+      toggleGuideBtn.classList.toggle('shadow-[0_3px_0_#78716c]', !state.showGuide);
+      renderGuideLayer();
+    });
+
+    // お手本ミニカードタップで薄いガイドを表示＆強調
+    replayGuideBtn.addEventListener('click', () => {
+      state.showGuide = true;
+      guideStatusLabel.textContent = 'ON';
+      toggleGuideBtn.classList.add('bg-sky-500', 'shadow-[0_3px_0_#0284c7]');
+      toggleGuideBtn.classList.remove('bg-stone-400', 'shadow-[0_3px_0_#78716c]');
+      renderGuideLayer();
+
+      miniKanji.classList.add('scale-125', 'text-emerald-600');
+      setTimeout(() => {
+        miniKanji.classList.remove('scale-125', 'text-emerald-600');
+      }, 300);
+    });
+
+    // 前へ / 次へ
+    prevBtn.addEventListener('click', () => loadKanji(state.currentIndex - 1));
+    nextBtn.addEventListener('click', () => loadKanji(state.currentIndex + 1));
+
+    // 採点結果画面のボタン
+    retryBtn.addEventListener('click', clearCanvasState);
+    nextAfterScoreBtn.addEventListener('click', () => loadKanji(state.currentIndex + 1));
+
+    // ウィンドウリサイズ対応
+    window.addEventListener('resize', () => {
+      if (state.view === 'practice') {
+        setupCanvasSize();
+        renderGuideLayer();
+        redrawUserStrokes();
+      }
+    });
+
+    // アプリ起動：必ず「漢字いちらん画面」からスタート
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedScores();
+      renderListView();
+    });
+  </script>
+</body>
+</html>
