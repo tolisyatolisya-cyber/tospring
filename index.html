@@ -122,13 +122,20 @@
     /* 点数表示を今の約2倍に拡大（赤色は少し半透明にして下地の字も透けやすく） */
     .score-red-outline {
       color: rgba(230, 0, 18, 0.72);
-      font-size: clamp(58px, 15vw, 96px);
-      line-height: 0.9;
-      -webkit-text-stroke: 5px rgba(255, 255, 255, 0.88);
+      font-size: clamp(38px, 8.5vw, 60px);
+      line-height: 0.92;
+      -webkit-text-stroke: 3.5px rgba(255, 255, 255, 0.9);
       paint-order: stroke fill;
       text-shadow:
-        0 5px 14px rgba(230, 0, 18, 0.22),
+        0 4px 10px rgba(230, 0, 18, 0.2),
         0 2px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .score-unit-outline {
+      color: rgba(230, 0, 18, 0.72);
+      -webkit-text-stroke: 2px rgba(255, 255, 255, 0.9);
+      paint-order: stroke fill;
+      text-shadow: 0 2px 6px rgba(230, 0, 18, 0.18);
     }
 
     .score-unit-outline {
@@ -330,7 +337,7 @@
     </header>
 
     <main class="flex-1 w-full flex items-center justify-center my-1.5 min-h-0">
-      <div id="boardWrapper" class="relative aspect-square h-full max-h-[min(60dvh,90vw)] max-w-[min(60dvh,90vw)] bg-white rounded-3xl border-4 border-emerald-600 shadow-[0_8px_20px_rgba(16,185,129,0.18)] overflow-hidden flex items-center justify-center">
+      <div id="boardWrapper" class="relative shrink-0 aspect-square h-full max-h-[min(60dvh,90vw)] max-w-[min(60dvh,90vw)] bg-white rounded-3xl border-4 border-emerald-600 shadow-[0_8px_20px_rgba(16,185,129,0.18)] overflow-hidden flex items-center justify-center">
         <canvas id="guideCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
         <canvas id="drawCanvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
 
@@ -344,9 +351,9 @@
           </div>
 
           <div id="scoreCard" class="animate-score relative w-full flex-1 min-h-0 my-0.5 pointer-events-none">
-            <!-- 青丸エリア：左上寄りに少し控えめサイズの点数＆はなまる表示 -->
-            <div class="absolute -top-1 -left-1 z-20 flex items-center justify-center px-1 py-0.5">
-              <svg id="hanamaruSvg" class="absolute w-28 h-28 sm:w-36 sm:h-36 text-red-500/20 hanamaru-spin pointer-events-none" viewBox="0 0 120 120" fill="none">
+            <!-- 青丸エリア：左上寄りに小さめの点数＆はなまる表示 -->
+            <div class="absolute top-0 left-0 z-20 flex items-center justify-center px-1.5 py-0.5">
+              <svg id="hanamaruSvg" class="absolute w-20 h-20 sm:w-24 sm:h-24 text-red-500/20 hanamaru-spin pointer-events-none" viewBox="0 0 120 120" fill="none">
                 <path d="M60 6 C68 6, 72 17, 79 14 C86 11, 96 18, 94 26 C92 34, 103 38, 107 45 C111 52, 104 62, 108 69 C112 76, 105 86, 97 86 C89 86, 88 97, 81 101 C74 105, 65 98, 60 105 C55 112, 46 105, 39 101 C32 97, 31 86, 23 86 C15 86, 8 76, 12 69 C16 62, 9 52, 13 45 C17 38, 28 34, 26 26 C24 18, 34 11, 41 14 C48 17, 52 6, 60 6 Z" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
                 <circle cx="60" cy="56" r="38" stroke="currentColor" stroke-width="4" stroke-dasharray="7 4"/>
                 <circle cx="60" cy="56" r="31" stroke="currentColor" stroke-width="2.5"/>
@@ -354,17 +361,12 @@
 
               <div class="relative z-10 flex items-baseline justify-center">
                 <span id="scoreNumber" class="score-red-outline font-black tracking-tighter select-none">100</span>
-                <span class="score-unit-outline text-xl sm:text-3xl font-black ml-0.5 select-none">てん</span>
+                <span class="score-unit-outline text-base sm:text-xl font-black ml-0.5 select-none">てん</span>
               </div>
             </div>
 
             <!-- 赤丸エリア：右下寄りにさらに大きく配置したちびキャラ表示 -->
-            <div id="chibiSlot" class="animate-chibi absolute -bottom-3 -right-5 sm:-bottom-4 sm:-right-8 z-10 w-[72%] h-[96%] max-w-[360px] max-h-[460px] flex items-end justify-end drop-shadow-[0_8px_16px_rgba(0,0,0,0.26)]"></div>
-          </div>
-            </div>
-
-            <!-- 赤丸エリア：右下寄りに被らないよう配置したちびキャラ表示 -->
-            <div id="chibiSlot" class="animate-chibi absolute -bottom-2 -right-4 sm:-bottom-3 sm:-right-6 z-10 w-[56%] h-[84%] max-w-[270px] max-h-[390px] flex items-end justify-end drop-shadow-[0_8px_16px_rgba(0,0,0,0.26)]"></div>
+            <div id="chibiSlot" class="animate-chibi absolute -bottom-3 -right-5 sm:-bottom-4 sm:-right-8 z-10 w-[82%] h-[104%] max-w-[420px] max-h-[520px] flex items-end justify-end drop-shadow-[0_8px_16px_rgba(0,0,0,0.26)]"></div>
           </div>
 
           <div class="w-full flex flex-col items-center gap-1 z-30">
@@ -1461,12 +1463,26 @@
       userCtx.lineCap = 'round';
       userCtx.lineJoin = 'round';
       userCtx.strokeStyle = '#000000';
-      userCtx.lineWidth = Math.max(10, displaySize * 0.045);
+      userCtx.lineWidth = Math.max(9, displaySize * 0.038);
+
+      let uMinX = Infinity, uMinY = Infinity, uMaxX = -Infinity, uMaxY = -Infinity;
       for (const stroke of state.strokes) {
         if (!stroke || stroke.length === 0) continue;
         userCtx.beginPath();
         userCtx.moveTo(stroke[0].x, stroke[0].y);
-        for (let i = 1; i < stroke.length; i++) userCtx.lineTo(stroke[i].x, stroke[i].y);
+        for (let i = 1; i < stroke.length; i++) {
+          const p = stroke[i];
+          if (p.x < uMinX) uMinX = p.x;
+          if (p.y < uMinY) uMinY = p.y;
+          if (p.x > uMaxX) uMaxX = p.x;
+          if (p.y > uMaxY) uMaxY = p.y;
+          userCtx.lineTo(p.x, p.y);
+        }
+        const p0 = stroke[0];
+        if (p0.x < uMinX) uMinX = p0.x;
+        if (p0.y < uMinY) uMinY = p0.y;
+        if (p0.x > uMaxX) uMaxX = p0.x;
+        if (p0.y > uMaxY) uMaxY = p0.y;
         userCtx.stroke();
       }
       userCtx.restore();
@@ -1475,17 +1491,59 @@
       const userPixels = userCtx.getImageData(0, 0, evalSize, evalSize).data;
 
       let refCount = 0, userCount = 0, overlapCount = 0;
-      for (let i = 3; i < refPixels.length; i += 4) {
-        const rAlpha = refPixels[i], uAlpha = userPixels[i];
-        if (rAlpha > 40) refCount++;
-        if (uAlpha > 40) userCount++;
-        if (rAlpha > 40 && uAlpha > 40) overlapCount++;
+      let rMinX = evalSize, rMinY = evalSize, rMaxX = 0, rMaxY = 0;
+      for (let y = 0; y < evalSize; y++) {
+        for (let x = 0; x < evalSize; x++) {
+          const idx = (y * evalSize + x) * 4 + 3;
+          const rHit = refPixels[idx] > 48;
+          const uHit = userPixels[idx] > 48;
+          if (rHit) {
+            refCount++;
+            if (x < rMinX) rMinX = x;
+            if (y < rMinY) rMinY = y;
+            if (x > rMaxX) rMaxX = x;
+            if (y > rMaxY) rMaxY = y;
+          }
+          if (uHit) userCount++;
+          if (rHit && uHit) overlapCount++;
+        }
       }
 
-      if (refCount === 0 || userCount === 0) return 75;
-      const rawScore = ((overlapCount / refCount) * 0.55 + (overlapCount / userCount) * 0.45) * 145;
-      const clamped = Math.max(65, Math.min(100, Math.round(rawScore)));
-      return clamped >= 94 ? 100 : clamped;
+      if (refCount === 0 || userCount === 0) return 20;
+
+      const unionCount = refCount + userCount - overlapCount;
+      const iou = unionCount > 0 ? overlapCount / unionCount : 0;
+      const coverage = overlapCount / refCount;     // お手本をどれだけなぞれたか
+      const precision = overlapCount / userCount;    // はみ出し・余分な線の少なさ
+
+      // 位置・大きさズレの減点
+      let boxPenalty = 0;
+      if (Number.isFinite(uMinX) && rMaxX > rMinX && rMaxY > rMinY) {
+        const rCx = (rMinX + rMaxX) / (2 * evalSize);
+        const rCy = (rMinY + rMaxY) / (2 * evalSize);
+        const uCx = (uMinX + uMaxX) / displaySize / 2;
+        const uCy = (uMinY + uMaxY) / displaySize / 2;
+        const centerDist = Math.hypot(uCx - rCx, uCy - rCy);
+
+        const rW = (rMaxX - rMinX) / evalSize;
+        const rH = (rMaxY - rMinY) / evalSize;
+        const uW = Math.max(0, uMaxX - uMinX) / displaySize;
+        const uH = Math.max(0, uMaxY - uMinY) / displaySize;
+        const scaleDiff = Math.abs(uW - rW) + Math.abs(uH - rH);
+
+        boxPenalty = Math.min(25, centerDist * 55 + scaleDiff * 28);
+      }
+
+      // 画数ズレの減点（規定画数より多い・少ない場合にしっかり減点）
+      const strokeDiff = Math.abs(state.strokes.length - (data.strokes || state.strokes.length));
+      const strokePenalty = Math.min(25, strokeDiff * 12);
+
+      // 厳し目の総合スコア（100点はかなり正確に重なったときだけ）
+      const baseScore = (iou * 0.45 + coverage * 0.35 + precision * 0.20) * 118;
+      const finalScore = Math.max(10, Math.min(100, Math.round(baseScore - boxPenalty - strokePenalty)));
+
+      // 以前は94以上で100点にしていた救済を撤廃し、98以上のみ100点
+      return finalScore >= 98 ? 100 : finalScore;
     }
 
     drawCanvas.addEventListener('pointerdown', (e) => {
