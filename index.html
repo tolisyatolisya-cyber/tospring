@@ -122,9 +122,9 @@
     /* 点数表示を今の約2倍に拡大（赤色は少し半透明にして下地の字も透けやすく） */
     .score-red-outline {
       color: rgba(230, 0, 18, 0.72);
-      font-size: clamp(82px, 21vw, 134px);
+      font-size: clamp(58px, 15vw, 96px);
       line-height: 0.9;
-      -webkit-text-stroke: 6px rgba(255, 255, 255, 0.88);
+      -webkit-text-stroke: 5px rgba(255, 255, 255, 0.88);
       paint-order: stroke fill;
       text-shadow:
         0 5px 14px rgba(230, 0, 18, 0.22),
@@ -133,7 +133,7 @@
 
     .score-unit-outline {
       color: rgba(230, 0, 18, 0.72);
-      -webkit-text-stroke: 4px rgba(255, 255, 255, 0.88);
+      -webkit-text-stroke: 3px rgba(255, 255, 255, 0.88);
       paint-order: stroke fill;
       text-shadow: 0 3px 8px rgba(230, 0, 18, 0.2);
     }
@@ -344,9 +344,9 @@
           </div>
 
           <div id="scoreCard" class="animate-score relative w-full flex-1 min-h-0 my-0.5 pointer-events-none">
-            <!-- 青丸エリア：左上寄りに倍サイズの点数＆はなまる表示 -->
+            <!-- 青丸エリア：左上寄りに少し控えめサイズの点数＆はなまる表示 -->
             <div class="absolute -top-1 -left-1 z-20 flex items-center justify-center px-1 py-0.5">
-              <svg id="hanamaruSvg" class="absolute w-40 h-40 sm:w-52 sm:h-52 text-red-500/20 hanamaru-spin pointer-events-none" viewBox="0 0 120 120" fill="none">
+              <svg id="hanamaruSvg" class="absolute w-28 h-28 sm:w-36 sm:h-36 text-red-500/20 hanamaru-spin pointer-events-none" viewBox="0 0 120 120" fill="none">
                 <path d="M60 6 C68 6, 72 17, 79 14 C86 11, 96 18, 94 26 C92 34, 103 38, 107 45 C111 52, 104 62, 108 69 C112 76, 105 86, 97 86 C89 86, 88 97, 81 101 C74 105, 65 98, 60 105 C55 112, 46 105, 39 101 C32 97, 31 86, 23 86 C15 86, 8 76, 12 69 C16 62, 9 52, 13 45 C17 38, 28 34, 26 26 C24 18, 34 11, 41 14 C48 17, 52 6, 60 6 Z" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
                 <circle cx="60" cy="56" r="38" stroke="currentColor" stroke-width="4" stroke-dasharray="7 4"/>
                 <circle cx="60" cy="56" r="31" stroke="currentColor" stroke-width="2.5"/>
@@ -354,8 +354,13 @@
 
               <div class="relative z-10 flex items-baseline justify-center">
                 <span id="scoreNumber" class="score-red-outline font-black tracking-tighter select-none">100</span>
-                <span class="score-unit-outline text-2xl sm:text-4xl font-black ml-0.5 select-none">てん</span>
+                <span class="score-unit-outline text-xl sm:text-3xl font-black ml-0.5 select-none">てん</span>
               </div>
+            </div>
+
+            <!-- 赤丸エリア：右下寄りにさらに大きく配置したちびキャラ表示 -->
+            <div id="chibiSlot" class="animate-chibi absolute -bottom-3 -right-5 sm:-bottom-4 sm:-right-8 z-10 w-[72%] h-[96%] max-w-[360px] max-h-[460px] flex items-end justify-end drop-shadow-[0_8px_16px_rgba(0,0,0,0.26)]"></div>
+          </div>
             </div>
 
             <!-- 赤丸エリア：右下寄りに被らないよう配置したちびキャラ表示 -->
